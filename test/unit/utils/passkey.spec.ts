@@ -1,11 +1,13 @@
 import { expect } from "chai";
 import sinon from "sinon";
+import { generateRegistrationOptions } from "@simplewebauthn/server";
 
 import { RedisPrefixes } from "../../../src/enum/redis.js";
 import { Configuration } from "../../../src/singleton/configuration.js";
 import { Redis } from "../../../src/singleton/redis.js";
 import {
   consumePasskeyChallenge,
+  ensureWebCryptoGlobals,
   getPasskeyConfig,
   savePasskeyChallenge,
   toPublicPasskey,
@@ -149,6 +151,28 @@ describe("Passkey Utils", () => {
       });
       expect((result as any).publicKey).to.be.undefined;
       expect((result as any).credentialId).to.be.undefined;
+    });
+  });
+
+  describe("ensureWebCryptoGlobals", () => {
+    it("should polyfill missing SubtleCrypto so generateRegistrationOptions succeeds on Node 18", async () => {
+      const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, "SubtleCrypto");
+      Object.defineProperty(globalThis, "SubtleCrypto", { value: undefined, configurable: true });
+
+      try {
+        ensureWebCryptoGlobals();
+        expect(globalThis.SubtleCrypto).to.not.be.undefined;
+        const opts = await generateRegistrationOptions({
+          rpName: "Liquid",
+          rpID: "localhost",
+          userName: "john_doe",
+        });
+        expect(opts.challenge).to.be.a("string");
+      } finally {
+        if (originalDescriptor) {
+          Object.defineProperty(globalThis, "SubtleCrypto", originalDescriptor);
+        }
+      }
     });
   });
 });

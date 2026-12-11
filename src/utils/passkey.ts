@@ -1,4 +1,18 @@
+import { webcrypto } from "crypto";
 import { nanoid } from "nanoid";
+
+// @simplewebauthn/server v14 expects WebCrypto globals (added globally in Node 19+)
+export function ensureWebCryptoGlobals() {
+  if (!(globalThis as any).crypto) {
+    Object.defineProperty(globalThis, "crypto", { value: webcrypto, configurable: true });
+  }
+  if (!(globalThis as any).SubtleCrypto) {
+    const SubtleCtor = (webcrypto.subtle as any)?.constructor || function SubtleCrypto() {};
+    Object.defineProperty(globalThis, "SubtleCrypto", { value: SubtleCtor, configurable: true });
+  }
+}
+
+ensureWebCryptoGlobals();
 
 import { RedisPrefixes } from "../enum/redis.js";
 import PasskeyChallengeModel from "../model/mongo/passkey-challenge.js";
