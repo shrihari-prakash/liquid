@@ -79,6 +79,7 @@
 html {
   font-size: var(--app-font-base-size);
   -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 html,

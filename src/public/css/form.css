@@ -152,7 +152,7 @@
   opacity: 0.85;
 }
 
-.form-group > .form-control {
+.form-group>.form-control {
   width: 100%;
   background-color: var(--input-bg);
   border: 1px solid var(--form-input-border-color);
@@ -164,11 +164,11 @@
     background-color 150ms ease;
 }
 
-.form-group > .form-control:hover {
+.form-group>.form-control:hover {
   border-color: var(--input-hover-border);
 }
 
-.form-group > .form-control:focus {
+.form-group>.form-control:focus {
   background-color: var(--background-color);
   border-color: var(--input-focus-border);
   box-shadow: 0 0 0 3px var(--focus-ring);
@@ -181,7 +181,7 @@
   align-items: center;
 }
 
-.input-wrapper > .form-control {
+.input-wrapper>.form-control {
   width: 100%;
   background-color: var(--input-bg);
   border: 1px solid var(--form-input-border-color);
@@ -193,11 +193,11 @@
     background-color 150ms ease;
 }
 
-.input-wrapper > .form-control:hover {
+.input-wrapper>.form-control:hover {
   border-color: var(--input-hover-border);
 }
 
-.input-wrapper > .form-control:focus {
+.input-wrapper>.form-control:focus {
   background-color: var(--background-color);
   border-color: var(--input-focus-border);
   box-shadow: 0 0 0 3px var(--focus-ring);
@@ -467,10 +467,12 @@ input[data-autocompleted] {
 }
 
 @keyframes otp-blink {
+
   0%,
   100% {
     opacity: 1;
   }
+
   50% {
     opacity: 0;
   }
@@ -482,7 +484,7 @@ input[data-autocompleted] {
   width: 100%;
   height: 100%;
   opacity: 0;
-  font-size: 1rem;
+  font-size: 16px;
   border: none;
   background: transparent;
   color: transparent;
@@ -490,14 +492,20 @@ input[data-autocompleted] {
   outline: none;
 }
 
+@media (hover: none) and (pointer: coarse),
+(max-width: 1199.99px) {
+
+  .form-control,
+  .form-control-multi .dropdown,
+  .otp-real-input {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 480px) {
   .form-row {
     grid-template-columns: 1fr;
     gap: 1rem;
-  }
-
-  .form-control {
-    font-size: 1rem;
   }
 
   .otp-slot {
