@@ -97,7 +97,7 @@
     "name": "content.app-tagline",
     "displayName": "App Tagline",
     "description": "Specifies the tagline of the application.",
-    "default": "Your tagline here."
+    "default": ""
   },
   {
     "name": "content.sidebar.enabled",
@@ -139,7 +139,7 @@
     "name": "content.sidebar.intro.description",
     "displayName": "Sidebar Intro Description",
     "description": "Specifies the content for Description of the sidebar intro.",
-    "default": "Focus on writing your app logic while liquid handles the same old authentication logic 🔒"
+    "default": "Focus on building your product while Liquid handles authentication and user management."
   },
   {
     "name": "form.input.can-display-placeholder",
@@ -151,7 +151,7 @@
     "name": "sidebar.width",
     "displayName": "Sidebar Margin",
     "description": "Specifies width of the sidebar.",
-    "default": "35%"
+    "default": "38%"
   },
   {
     "name": "sidebar.margin",
@@ -193,19 +193,19 @@
     "name": "theme.light.primary-button.height",
     "displayName": "Theme - Primary Button Height (Light Mode)",
     "description": "Specifies the height of the submit button in forms.",
-    "default": "48px"
+    "default": "42px"
   },
   {
     "name": "theme.light.primary-button.color",
     "displayName": "Theme - Primary Button Color (Light Mode)",
     "description": "Specifies the color of the submit button in forms.",
-    "default": "#0E86D4"
+    "default": "#18181b"
   },
   {
     "name": "theme.light.primary-button.active-color",
     "displayName": "Theme - Primary Button Active Color (Light Mode)",
     "description": "Specifies the color of the submit button (when active) in forms.",
-    "default": "#055C9D"
+    "default": "#27272a"
   },
   {
     "name": "theme.light.primary-button.text-color",
@@ -223,7 +223,7 @@
     "name": "theme.light.primary-button.error-color",
     "displayName": "Theme - Primary Button Error Color (Light Mode)",
     "description": "Specifies the color of the submit button (during error) in forms.",
-    "default": "#ed4337"
+    "default": "#dc2626"
   },
   {
     "name": "theme.light.primary-button.error-text-color",
@@ -235,19 +235,19 @@
     "name": "theme.light.primary-button.focus-box-shadow",
     "displayName": "Theme - Primary Button Box Shadow (Light Mode)",
     "description": "Specifies the value for box shadow property of the submit button (when focussed) in forms.",
-    "default": "0 0 0 6px #055C9D4D"
+    "default": "0 0 0 3px rgba(24, 24, 27, 0.14)"
   },
   {
     "name": "theme.light.primary-button.border-radius",
     "displayName": "Theme - Primary Button Border Radius (Light Mode)",
     "description": "Specifies the border radius of the submit button in forms.",
-    "default": "30px"
+    "default": "8px"
   },
   {
     "name": "theme.light.form.input-border-radius",
     "displayName": "Theme - Form Input Border Radius (Light Mode)",
     "description": "Specifies the border radius of the input fields in forms.",
-    "default": "7px"
+    "default": "8px"
   },
   {
     "name": "theme.light.form.input-use-border",
@@ -259,61 +259,61 @@
     "name": "theme.light.form.input-border-color",
     "displayName": "Theme - Form Input Border Color (Light Mode)",
     "description": "Specifies the border colors used in form input fields.",
-    "default": "#c8c8c8"
+    "default": "#e4e4e7"
   },
   {
     "name": "theme.light.form.input-vertical-padding",
     "displayName": "Theme - Form Input Vertical Padding (Light Mode)",
     "description": "Specifies the vertical padding of the input fields in forms.",
-    "default": "4px"
+    "default": "10px"
   },
   {
     "name": "theme.light.form.input-horizontal-padding",
     "displayName": "Theme - Form Input Horizontal Padding (Light Mode)",
     "description": "Specifies the horizontal padding of the input fields in forms.",
-    "default": "10px"
+    "default": "12px"
   },
   {
     "name": "theme.dark.background-color",
     "displayName": "Theme - Background Color (Dark Mode)",
     "description": "Specifies the page background color.",
-    "default": "#0a0a0a"
+    "default": "#09090b"
   },
   {
     "name": "theme.dark.primary-button.height",
     "displayName": "Theme - Primary Button Height (Dark Mode)",
     "description": "Specifies the height of the submit button in forms.",
-    "default": "48px"
+    "default": "42px"
   },
   {
     "name": "theme.dark.primary-button.color",
     "displayName": "Theme - Primary Button Color (Dark Mode)",
     "description": "Specifies the color of the submit button in forms.",
-    "default": "#055C9D"
+    "default": "#fafafa"
   },
   {
     "name": "theme.dark.primary-button.active-color",
     "displayName": "Theme - Primary Button Active Color (Dark Mode)",
     "description": "Specifies the color of the submit button (when active) in forms.",
-    "default": "#003B73"
+    "default": "#e4e4e7"
   },
   {
     "name": "theme.dark.primary-button.text-color",
     "displayName": "Theme - Primary Button Text Color (Dark Mode)",
     "description": "Specifies the text color of the submit button in forms.",
-    "default": "#ffffff"
+    "default": "#09090b"
   },
   {
     "name": "theme.dark.primary-button.active-text-color",
     "displayName": "Theme - Primary Button Text Active Color (Dark Mode)",
     "description": "Specifies the text color of the submit button (when active) in forms.",
-    "default": "#ffffff"
+    "default": "#09090b"
   },
   {
     "name": "theme.dark.primary-button.error-color",
     "displayName": "Theme - Primary Button Error Color (Dark Mode)",
     "description": "Specifies the color of the submit button (during error) in forms.",
-    "default": "#ed4337"
+    "default": "#ef4444"
   },
   {
     "name": "theme.dark.primary-button.error-text-color",
@@ -325,19 +325,19 @@
     "name": "theme.dark.primary-button.focus-box-shadow",
     "displayName": "Theme - Primary Button Box Shadow (Dark Mode)",
     "description": "Specifies the value for box shadow property of the submit button (when focussed) in forms.",
-    "default": "0 0 0 6px #003B734D"
+    "default": "0 0 0 3px rgba(250, 250, 250, 0.16)"
   },
   {
     "name": "theme.dark.primary-button.border-radius",
     "displayName": "Theme - Primary Button Border Radius (Dark Mode)",
     "description": "Specifies the border radius of the submit button in forms.",
-    "default": "30px"
+    "default": "8px"
   },
   {
     "name": "theme.dark.form.input-border-radius",
     "displayName": "Theme - Form Input Border Radius (Dark Mode)",
     "description": "Specifies the border radius of the input fields in forms.",
-    "default": "7px"
+    "default": "8px"
   },
   {
     "name": "theme.dark.form.input-use-border",
@@ -355,12 +355,12 @@
     "name": "theme.dark.form.input-vertical-padding",
     "displayName": "Theme - Form Input Vertical Padding (Dark Mode)",
     "description": "Specifies the vertical padding of the input fields in forms.",
-    "default": "4px"
+    "default": "10px"
   },
   {
     "name": "theme.dark.form.input-horizontal-padding",
     "displayName": "Theme - Form Input Horizontal Padding (Dark Mode)",
     "description": "Specifies the horizontal padding of the input fields in forms.",
-    "default": "10px"
+    "default": "12px"
   }
 ]

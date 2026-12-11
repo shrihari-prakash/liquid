@@ -95,5 +95,6 @@
   "error.resend-failed": "Impossible de renvoyer l'e-mail de vérification. Veuillez réessayer.",
   "error.pkce-missing-warning": "Les paramètres d'autorisation PKCE (code_challenge) sont manquants. Veuillez vous connecter directement depuis votre application.",
   "error.passkey-failed": "La vérification de la clé d'accès a échoué. Veuillez réessayer.",
-  "error.passkey-register-failed": "Impossible d'enregistrer la clé d'accès. Veuillez réessayer."
+  "error.passkey-register-failed": "Impossible d'enregistrer la clé d'accès. Veuillez réessayer.",
+  "divider.or": "ou"
 }

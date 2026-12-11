@@ -5,12 +5,12 @@ import {
   getPlaceholder,
   isEmail,
   useTitle,
-  uuidv4,
-  errorTextTimeout,
   afterLogin,
   humanReadableToSnakeCase,
 } from "../utils/utils.js";
 import { get, post } from "../utils/api.js";
+import BrandHeader from "./brand-header.js";
+import PasswordInput from "./password-input.js";
 import PasskeyIcon from "./passkey-icon.js";
 import {
   completeAuthFlow,
@@ -29,13 +29,13 @@ export default function Login() {
   const [errorMessage, setErrorMessage] = React.useState("");
   const [pkceWarning, setPkceWarning] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
-  const [miniIconLoaded, setMiniIconLoaded] = React.useState(false);
-  const [existingSession, setExistingSession] = React.useState(null);
   const [isLoggedIn, setIsLoggedIn] = React.useState(false);
   const conditionalAbortRef = React.useRef(null);
 
-  const appName = configuration["content.app-name"];
   const passkeyAvailable = Boolean(configuration["passkey.enabled"] && isWebAuthnSupported());
+  const googleSsoEnabled = Boolean(configuration["user.account-creation.sso.google.enabled"]);
+  const rawTagline = configuration["content.app-tagline"];
+  const tagline = rawTagline && rawTagline !== "Your tagline here." ? rawTagline : "";
 
   React.useEffect(() => useTitle(configuration["content.app-name"], i18next.t("title.login")), []);
 
@@ -132,7 +132,6 @@ export default function Login() {
     let errorField = response.error.additionalInfo.errors[0].path;
     errorField = errorField.charAt(0).toUpperCase() + errorField.slice(1);
     onSubmitError({ errorText: "Invalid " + errorField });
-    return;
   }
 
   async function onLogin(data) {
@@ -273,28 +272,25 @@ export default function Login() {
   if (pkceWarning) {
     return (
       <div className="form">
-        <div className="noselect">
-          <h3>
-            {configuration[`assets.header-icon-${theme}`] ? (
-              <div className="app-icon-header">
-                <div style={{ display: miniIconLoaded ? "none" : "block" }} className="spinner" />
-                <img
-                  style={{ display: miniIconLoaded ? "block" : "none" }}
-                  onLoad={() => setMiniIconLoaded(true)}
-                  alt={appName}
-                  src={configuration[`assets.header-icon-${theme}`]}
-                />
-              </div>
-            ) : (
-              <strong className="app-name">{appName}</strong>
-            )}
-          </h3>
-          <p className="app-tagline">{configuration["content.app-tagline"]}</p>
-        </div>
-        <div style={{ padding: "1.25rem", margin: "1.5rem 0", backgroundColor: "rgba(239, 68, 68, 0.1)", borderRadius: "8px", border: "1px solid rgba(239, 68, 68, 0.2)" }}>
-          <p style={{ color: "#f87171", fontSize: "13px", lineHeight: "1.6", margin: 0, textAlign: "center" }}>
-            {pkceWarning}
-          </p>
+        <BrandHeader title="" inlineBrand={true} subtitle={tagline} />
+        <div className="alert-card alert-error" role="alert">
+          <svg
+            className="alert-card-icon"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{pkceWarning}</span>
         </div>
       </div>
     );
@@ -302,96 +298,89 @@ export default function Login() {
 
   return (
     <form className="form" onSubmit={login}>
-      <div className="noselect">
-        <h3>
-          {i18next.t("heading.login")}&nbsp;
-          {configuration[`assets.header-icon-${theme}`] ? (
-            <div className="app-icon-header">
-              <div style={{ display: miniIconLoaded ? "none" : "block" }} className="spinner" />
-              <img
-                style={{ display: miniIconLoaded ? "block" : "none" }}
-                onLoad={() => setMiniIconLoaded(true)}
-                alt={appName}
-                src={configuration[`assets.header-icon-${theme}`]}
-              />
-            </div>
-          ) : (
-            <strong className="app-name">{appName}</strong>
-          )}
-        </h3>
-        <p className="app-tagline">{configuration["content.app-tagline"]}</p>
+      <BrandHeader title={i18next.t("heading.login")} inlineBrand={true} subtitle={tagline} />
+
+      <div className="form-fields">
+        <div className="form-group">
+          <label className="noselect" htmlFor="username">
+            {i18next.t("field.label.username-or-email")}
+          </label>
+          <input
+            type="text"
+            className="form-control"
+            aria-label="Username or Email"
+            aria-required="true"
+            placeholder={getPlaceholder(i18next.t("field.placeholder.username-or-email"), configuration)}
+            minLength="6"
+            autoComplete="username webauthn"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck="false"
+            id="username"
+            required
+          />
+        </div>
+
+        <div className="form-group">
+          <div className="form-label-row">
+            <label htmlFor="password">{i18next.t("field.label.password")}</label>
+            {configuration["privilege.can-reset-password"] && (
+              <a
+                href={"/get-code" + window.location.search}
+                className="label-link forgot-password-link"
+                aria-label="Forgot Password?"
+              >
+                {i18next.t("link.forgot-password")}
+              </a>
+            )}
+          </div>
+          <PasswordInput
+            id="password"
+            ariaLabel="Password"
+            placeholder={getPlaceholder("********", configuration)}
+            minLength="8"
+            autoComplete="current-password"
+            required={true}
+          />
+        </div>
       </div>
-      <div className="form-group first">
-        <label className="noselect" htmlFor="username">
-          {i18next.t("field.label.username-or-email")}
-        </label>
-        <input
-          type="text"
-          className="form-control"
-          aria-label="Username or Email"
-          aria-required="true"
-          placeholder={getPlaceholder(i18next.t("field.placeholder.username-or-email"), configuration)}
-          minLength="6"
-          autoComplete="username webauthn"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck="false"
-          id="username"
-          required
-        />
+
+      <div className="form-error-message" role="alert">
+        {errorMessage}
       </div>
-      <div className="form-group last">
-        <label htmlFor="password">{i18next.t("field.label.password")}</label>
-        <input
-          type="password"
-          className="form-control"
-          aria-label="Password"
-          aria-required="true"
-          placeholder={getPlaceholder("********", configuration)}
-          minLength="8"
-          autoComplete="current-password"
-          id="password"
-          required
-        />
-      </div>
-      <div className="page-links">
-        {configuration["privilege.can-create-account"] && (
-          <span className="page-link">
-            <a href={"/signup" + window.location.search} className="page-link signup-link" aria-label="Sign Up">
-              {i18next.t("link.create-account")}
-            </a>
-          </span>
+
+      <div className="form-actions">
+        <button type="submit" disabled={submitting} className="button">
+          {submitting && <span className="button-spinner" aria-hidden="true" />}
+          <span>{submitButtonText}</span>
+        </button>
+
+        {(passkeyAvailable || googleSsoEnabled) && (
+          <div className="form-divider">{i18next.t("divider.or", { defaultValue: "or" })}</div>
         )}
-        {configuration["privilege.can-reset-password"] && (
-          <span className="page-link">
-            <a
-              href={"/get-code" + window.location.search}
-              className="page-link forgot-password-link"
-              aria-label="Forgot Password?"
-            >
-              {i18next.t("link.forgot-password")}
-            </a>
-          </span>
-        )}
-      </div>
-      <div className="flex flex-col gap">
-        <input type="submit" disabled={submitting} className="button" value={submitButtonText} />
+
         {passkeyAvailable && (
           <button type="button" disabled={submitting} onClick={handlePasskeyClick} className="button outline">
-            <PasskeyIcon />
-            {i18next.t("button.signin.passkey")}
+            <PasskeyIcon size={18} />
+            <span>{i18next.t("button.signin.passkey")}</span>
           </button>
         )}
-        {configuration["user.account-creation.sso.google.enabled"] && (
-          <a onClick={handleSSOClick} className="ghost-link">
-            <button type="button" disabled={submitting} className={"button outline"}>
-              <img src={`/images/google-icon-${theme === "light" ? "black" : "white"}.svg`} alt="Google" height="20" />
-              {i18next.t("button.signin.google")}
-            </button>
-          </a>
+
+        {googleSsoEnabled && (
+          <button type="button" disabled={submitting} onClick={handleSSOClick} className="button outline">
+            <img src={`/images/google-icon-${theme === "light" ? "black" : "white"}.svg`} alt="" height="18" />
+            <span>{i18next.t("button.signin.google")}</span>
+          </button>
         )}
       </div>
-      <div className="form-error-message">{errorMessage}</div>
+
+      {configuration["privilege.can-create-account"] && (
+        <div className="page-links">
+          <a href={"/signup" + window.location.search} className="page-link signup-link" aria-label="Sign Up">
+            {i18next.t("link.create-account")}
+          </a>
+        </div>
+      )}
     </form>
   );
 }

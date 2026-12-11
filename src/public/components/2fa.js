@@ -1,75 +1,9 @@
 import { ConfigurationContext } from "../context/configuration.js";
-import { afterLogin, errorTextTimeout, getPlaceholder, useTitle } from "../utils/utils.js";
+import { useTitle } from "../utils/utils.js";
 import { post } from "../utils/api.js";
 import { completeAuthFlow } from "../utils/webauthn.js";
-
-const OtpInput = ({ length = 6, id, autoFocus = true }) => {
-  const [value, setValue] = React.useState("");
-  const [isFocused, setIsFocused] = React.useState(false);
-  const inputRef = React.useRef(null);
-
-  React.useEffect(() => {
-    if (autoFocus && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, []);
-
-  const handleChange = (e) => {
-    const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, length);
-    setValue(digitsOnly);
-  };
-
-  const handleClick = () => {
-    if (inputRef.current) {
-      inputRef.current.focus();
-    }
-  };
-
-  return (
-    <div className="otp-wrapper" onClick={handleClick}>
-      <div className="otp-container" aria-hidden="true">
-        {Array.from({ length }).map((_, index) => {
-          const char = value[index] || "";
-          const isActive =
-            isFocused &&
-            (value.length === index ||
-              (value.length === length && index === length - 1));
-
-          return (
-            <div
-              key={index}
-              className={
-                "otp-slot" +
-                (isActive ? " otp-slot-active" : "") +
-                (char ? " otp-slot-filled" : "")
-              }
-            >
-              {char}
-              {isActive && !char && <span className="otp-caret" />}
-            </div>
-          );
-        })}
-      </div>
-      <input
-        ref={inputRef}
-        id={id}
-        name={id}
-        type="text"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        pattern="[0-9]*"
-        maxLength={length}
-        value={value}
-        onChange={handleChange}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        className="otp-real-input"
-        aria-label="Verification Code"
-        required
-      />
-    </div>
-  );
-};
+import BrandHeader from "./brand-header.js";
+import OtpInput from "./otp-input.js";
 
 export default function TwoFactorAuthentication() {
   const submitButtonText = i18next.t("button.submit");
@@ -107,22 +41,33 @@ export default function TwoFactorAuthentication() {
 
   return (
     <form className="form" onSubmit={submit2fa}>
-      <div className="noselect">
-        <h3>{i18next.t("heading.2fa")}</h3>
-        <p className="app-tagline">{i18next.t("message.enter-login-code")}</p>
+      <BrandHeader title={i18next.t("heading.2fa")} subtitle={i18next.t("message.enter-login-code")} />
+
+      <div className="form-fields">
+        <div className="form-group">
+          <label className="noselect" htmlFor="code">
+            {i18next.t("field.label.verification-code")}
+          </label>
+          <OtpInput length={6} id="code" />
+        </div>
       </div>
-      <div className="form-group first">
-        <OtpInput length={6} id="code" />
+
+      <div className="form-error-message" role="alert">
+        {errorMessage}
       </div>
-      <div className="page-links"></div>
-      <input
-        type="submit"
-        disabled={submitting}
-        className="button"
-        value={submitButtonText}
-      />
-      <div className="form-error-message">{errorMessage}</div>
+
+      <div className="form-actions">
+        <button type="submit" disabled={submitting} className="button">
+          {submitting && <span className="button-spinner" aria-hidden="true" />}
+          <span>{submitButtonText}</span>
+        </button>
+      </div>
+
+      <div className="page-links">
+        <a href={"/login" + window.location.search} className="page-link" aria-label="Login">
+          {i18next.t("link.login-minimal")}
+        </a>
+      </div>
     </form>
   );
 }
-

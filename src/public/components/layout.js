@@ -17,13 +17,17 @@ export default function Layout({ children }) {
   }
 
   React.useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
+
+  React.useEffect(() => {
     function onNarrowMediaChange(e) {
       setShowSidebar(!e.matches);
     }
-    narrowScreenMedia.addEventListener('change', onNarrowMediaChange)
+    narrowScreenMedia.addEventListener("change", onNarrowMediaChange);
     return function cleanup() {
-      narrowScreenMedia.removeEventListener('change', onNarrowMediaChange)
-    }
+      narrowScreenMedia.removeEventListener("change", onNarrowMediaChange);
+    };
   }, []);
 
   React.useEffect(() => {
@@ -58,7 +62,7 @@ export default function Layout({ children }) {
 
   React.useEffect(() => {
     if (!configuration) {
-      return () => { };
+      return () => {};
     }
 
     const usePrimaryButton = () => {
@@ -82,7 +86,6 @@ export default function Layout({ children }) {
       usePrimaryButton();
       setStyleProperty("--background-color", getThemeVariable("background-color"));
       setStyleProperty("--form-input-border-radius", getThemeVariable("form.input-border-radius"));
-      setStyleProperty("--form-input-padding", getThemeVariable("form.input-padding"));
       setStyleProperty("--form-input-vertical-padding", getThemeVariable("form.input-vertical-padding"));
       setStyleProperty("--form-input-horizontal-padding", getThemeVariable("form.input-horizontal-padding"));
       setStyleProperty("--app-font-base-size", configuration["theme.app-font-base-size"]);
@@ -92,11 +95,10 @@ export default function Layout({ children }) {
       if (theme === "light") {
         changeToLightVariable("--text-color");
         changeToLightVariable("--text-lighter-color");
-        changeToLightVariable("--form-input-border-color");
         changeToLightVariable("--glass-color");
       }
       if (!getThemeVariable("form.input-use-border")) {
-        setStyleProperty("--form-input-border-color", "transparant");
+        setStyleProperty("--form-input-border-color", "transparent");
       } else {
         setStyleProperty("--form-input-border-color", getThemeVariable("form.input-border-color"));
       }
@@ -112,35 +114,41 @@ export default function Layout({ children }) {
   React.useEffect(() => {
     if (configuration && !fontLoading) {
       if (configuration["form.animate-entrance"]) {
-        setTimeout(() => {
-          document.querySelector('.form').style.willChange = "auto";
-        }, 2000)
+        const formEl = document.querySelector(".form");
+        if (formEl) {
+          formEl.classList.add("form-animate");
+          setTimeout(() => {
+            formEl.style.willChange = "auto";
+          }, 300);
+        }
       }
     }
   }, [configuration, fontLoading]);
 
-  if (!configuration || fontLoading)
+  if (!configuration || fontLoading) {
     return (
       <div className="spinner-container">
         <div className="spinner"></div>
       </div>
     );
+  }
 
   const sidebarImage = configuration[`assets.sidebar.backdrop-image-${theme}`];
+  const miniIcon = configuration[`assets.mini-icon-${theme}`];
 
   return (
     <ConfigurationContext.Provider value={configuration}>
       <ThemeContext.Provider value={theme}>
         <div className="layout">
-          {configuration[`assets.mini-icon-${theme}`] && (
+          {miniIcon && (
             <div className="app-icon-mini">
               <div className="icon">
-                <div style={{ display: miniIconLoaded ? "none" : "block" }} className="spinner"></div>
                 <img
-                  style={{ display: miniIconLoaded ? "block" : "none" }}
+                  style={{ opacity: miniIconLoaded ? 1 : 0 }}
                   onLoad={() => setMiniIconLoaded(true)}
-                  src={configuration[`assets.mini-icon-${theme}`]}
-                  alt={configuration[`content.app-name`]}
+                  onError={() => setMiniIconLoaded(true)}
+                  src={miniIcon}
+                  alt={configuration["content.app-name"]}
                 />
               </div>
             </div>

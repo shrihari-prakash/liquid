@@ -1,6 +1,8 @@
 import { ConfigurationContext } from "../context/configuration.js";
-import { getPlaceholder, useTitle } from "../utils/utils.js";
+import { useTitle } from "../utils/utils.js";
 import { get } from "../utils/api.js";
+import BrandHeader from "./brand-header.js";
+import OtpInput from "./otp-input.js";
 
 const RESEND_COOLDOWN = 30;
 
@@ -16,7 +18,6 @@ export default function VerifyAccount() {
 
   React.useEffect(() => useTitle(configuration["content.app-name"], i18next.t("title.verify-account")), []);
 
-  // Start countdown on mount
   React.useEffect(() => {
     if (countdown <= 0) return;
     const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
@@ -71,31 +72,37 @@ export default function VerifyAccount() {
 
   return (
     <form className="form" onSubmit={verifyAccount}>
-      <div className="noselect">
-        <h3>{i18next.t("heading.verify-account")}</h3>
-        <p className="app-tagline">{i18next.t("message.verification-instructions")}</p>
+      <BrandHeader
+        title={i18next.t("heading.verify-account")}
+        subtitle={i18next.t("message.verification-instructions")}
+      />
+
+      <div className="form-fields">
+        <div className="form-group">
+          <label className="noselect" htmlFor="code">
+            {i18next.t("field.label.verification-code")}
+          </label>
+          <OtpInput length={6} id="code" />
+        </div>
       </div>
-      <div className="form-group first last">
-        <label className="noselect" htmlFor="username">
-          {i18next.t("field.label.verification-code")}
-        </label>
-        <input
-          type="text"
-          className="form-control"
-          aria-label="Verification Code"
-          aria-required="true"
-          placeholder={getPlaceholder(i18next.t("field.placeholder.verification-code"), configuration)}
-          pattern="[0-9]*"
-          inputMode="numeric"
-          minLength="6"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck="false"
-          id="code"
-          required
-        />
+
+      <div className="form-error-message" role="alert">
+        {errorMessage}
       </div>
+
+      {resendStatus && (
+        <div className="form-success-message" role="status">
+          {resendStatus}
+        </div>
+      )}
+
+      <div className="form-actions">
+        <button type="submit" disabled={submitting} className="button">
+          {submitting && <span className="button-spinner" aria-hidden="true" />}
+          <span>{submitButtonText}</span>
+        </button>
+      </div>
+
       <div className="page-links">
         {countdown > 0 ? (
           <span className="resend-countdown">{i18next.t("message.resend-code-in", { seconds: countdown })}</span>
@@ -105,10 +112,6 @@ export default function VerifyAccount() {
           </a>
         )}
       </div>
-      <input type="submit" disabled={submitting} className="button" value={submitButtonText} />
-      {resendStatus && <div className="form-success-message">{resendStatus}</div>}
-      <div className="form-error-message">{errorMessage}</div>
     </form>
   );
 }
-

@@ -1,7 +1,7 @@
 import { ConfigurationContext } from "../context/configuration.js";
-import { ThemeContext } from "../context/theme.js";
 import { get } from "../utils/api.js";
 import { afterLogin, useTitle } from "../utils/utils.js";
+import BrandHeader from "./brand-header.js";
 import PasskeyIcon from "./passkey-icon.js";
 import {
   dismissPasskeyPrompt,
@@ -12,11 +12,9 @@ import {
 
 export default function RegisterPasskey() {
   const configuration = React.useContext(ConfigurationContext);
-  const theme = React.useContext(ThemeContext);
 
   const [loading, setLoading] = React.useState(true);
   const [submitting, setSubmitting] = React.useState(false);
-  const [miniIconLoaded, setMiniIconLoaded] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState("");
   const [userId, setUserId] = React.useState(null);
 
@@ -80,36 +78,29 @@ export default function RegisterPasskey() {
 
   return (
     <div className="form">
-      <div className="noselect">
-        <h3>
-          {i18next.t("heading.register-passkey")}&nbsp;
-          {configuration[`assets.header-icon-${theme}`] ? (
-            <div className="app-icon-header">
-              <div style={{ display: miniIconLoaded ? "none" : "block" }} className="spinner" />
-              <img
-                style={{ display: miniIconLoaded ? "block" : "none" }}
-                onLoad={() => setMiniIconLoaded(true)}
-                alt={appName}
-                src={configuration[`assets.header-icon-${theme}`]}
-              />
-            </div>
-          ) : (
-            <strong className="app-name">{appName}</strong>
-          )}
-        </h3>
-        <p className="app-tagline">{i18next.t("message.register-passkey")}</p>
+      <BrandHeader
+        inlineBrand={true}
+        title={i18next.t("heading.register-passkey")}
+        subtitle={i18next.t("message.register-passkey")}
+      >
+        <div className="passkey-badge" aria-hidden="true">
+          <PasskeyIcon size={22} />
+        </div>
+      </BrandHeader>
+
+      <div className="form-error-message" role="alert">
+        {errorMessage}
       </div>
-      <div className="page-links"></div>
-      <div className="flex flex-col gap">
+
+      <div className="form-actions">
         <button type="button" disabled={submitting} onClick={handleCreate} className="button">
-          <PasskeyIcon />
-          {i18next.t("button.create-passkey")}
+          {submitting ? <span className="button-spinner" aria-hidden="true" /> : <PasskeyIcon size={18} />}
+          <span>{i18next.t("button.create-passkey")}</span>
         </button>
         <button type="button" disabled={submitting} onClick={handleSkip} className="button outline">
           {i18next.t("button.skip-for-now")}
         </button>
       </div>
-      <div className="form-error-message">{errorMessage}</div>
     </div>
   );
 }

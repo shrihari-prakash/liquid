@@ -1,55 +1,85 @@
 .button {
-  height: var(--primary-button-height);
+  min-height: var(--primary-button-height);
   color: var(--primary-button-text-color);
   background-color: var(--primary-button-color);
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--primary-button-border-radius);
-  font-weight: 400;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 0.9375rem;
+  line-height: 1.4;
   text-align: center;
-  vertical-align: middle;
   user-select: none;
-  padding: 0.375rem 0.75rem;
-  font-size: 1rem;
-  line-height: 1.5;
-  padding-left: 30px;
-  padding-right: 30px;
-  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out,
-    box-shadow 0.15s ease-in-out;
-  appearance: button;
+  padding: 0.5rem 1.25rem;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 100ms ease,
+    opacity 150ms ease;
+  appearance: none;
   width: 100%;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  text-decoration: none;
 }
 
-.outline {
-  background-color: transparent;
-  color: var(--text-color);
-  border: 1px solid var(--form-input-border-color) !important;
-}
-
-.button:hover {
+.button:hover:not(:disabled) {
   color: var(--primary-button-active-text-color);
   background-color: var(--primary-button-active-color);
-  border: none;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.992);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: var(--primary-button-focus-box-shadow);
 }
 
 .button:disabled,
 .button[disabled] {
-  background-color: var(--primary-button-color);
-  opacity: 0.5;
-  border: none;
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
-.button:active,
-.button:focus {
-  background-color: var(--primary-button-active-color);
-  color: var(--primary-button-active-text-color);
-  background-image: none;
-  border: none;
-  box-shadow: var(--primary-button-focus-box-shadow);
+/* Secondary / Outline Button */
+.button.outline {
+  background-color: transparent;
+  color: var(--text-color);
+  border: 1px solid var(--border-strong);
+}
+
+.button.outline:hover:not(:disabled) {
+  background-color: var(--surface-hover);
+  color: var(--text-color);
+  border-color: var(--input-hover-border);
+}
+
+.button.outline:focus-visible {
+  outline: none;
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.button.outline:active:not(:disabled) {
+  background-color: var(--surface-subtle);
+  transform: scale(0.992);
+}
+
+.button-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+  flex-shrink: 0;
 }
 
 .shake,
@@ -60,22 +90,7 @@
 }
 
 .shake {
-  animation: shake 1s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  perspective: 1000px;
-}
-
-.button.outline {
-  background-color: transparent;
-  color: var(--text-color);
-}
-
-.button:active,
-.button.outline {
-  background-image: none;
-  border: none;
-  box-shadow: none;
+  animation: shake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 @keyframes shake {
@@ -83,20 +98,17 @@
   90% {
     transform: translate3d(-1px, 0, 0);
   }
-
   20%,
   80% {
-    transform: translate3d(2px, 0, 0) rotate(1deg);
+    transform: translate3d(2px, 0, 0);
   }
-
   30%,
   50%,
   70% {
-    transform: translate3d(-4px, 0, 0) rotate(-1deg);
+    transform: translate3d(-3px, 0, 0);
   }
-
   40%,
   60% {
-    transform: translate3d(4px, 0, 0);
+    transform: translate3d(3px, 0, 0);
   }
 }

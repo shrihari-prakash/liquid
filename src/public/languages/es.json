@@ -95,5 +95,6 @@
   "error.resend-failed": "Error al reenviar el correo de verificación. Por favor inténtalo de nuevo.",
   "error.pkce-missing-warning": "Faltan los parámetros de autorización PKCE (code_challenge). Inicie sesión directamente desde su aplicación.",
   "error.passkey-failed": "Error al verificar la passkey. Por favor inténtalo de nuevo.",
-  "error.passkey-register-failed": "No se pudo registrar la passkey. Por favor inténtalo de nuevo."
+  "error.passkey-register-failed": "No se pudo registrar la passkey. Por favor inténtalo de nuevo.",
+  "divider.or": "o"
 }

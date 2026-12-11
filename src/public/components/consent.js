@@ -1,19 +1,16 @@
 import { ConfigurationContext } from "../context/configuration.js";
-import { ThemeContext } from "../context/theme.js";
-import { prepareAuthorizationParams, getPlaceholder, useTitle } from "../utils/utils.js";
+import { prepareAuthorizationParams, useTitle } from "../utils/utils.js";
 import { get } from "../utils/api.js";
+import BrandHeader from "./brand-header.js";
 
 export default function ConsentScreen() {
   const configuration = React.useContext(ConfigurationContext);
-  const theme = React.useContext(ThemeContext);
 
-  const [miniIconLoaded, setMiniIconLoaded] = React.useState(false);
   const [clientInfo, setClientInfo] = React.useState(false);
   const [permissionsInfo, setPermissionsInfo] = React.useState(false);
   const [requiredScopes, setRequiredScopes] = React.useState([]);
 
   const submitButtonText = i18next.t("button.consent");
-  const appName = configuration["content.app-name"];
   const authParams = prepareAuthorizationParams(configuration);
 
   React.useEffect(() => {
@@ -21,7 +18,7 @@ export default function ConsentScreen() {
       const clientResult = await get(`/client/${authParams.client_id}`);
       const permissionsResult = await get("/user/scopes");
       setClientInfo(clientResult.data.data.client);
-      setRequiredScopes(authParams.scope.split(","));
+      setRequiredScopes(authParams.scope.split(",").filter(Boolean));
       setPermissionsInfo(permissionsResult.data.data.scopes);
       console.log(clientResult.data.data, permissionsResult.data.data);
     })();
@@ -43,57 +40,50 @@ export default function ConsentScreen() {
   React.useEffect(() => useTitle(configuration["content.app-name"], i18next.t("title.consent")), []);
 
   return clientInfo && permissionsInfo ? (
-    <div className="form">
-      <div className="noselect">
-        <h3 className="long-header">
-          {i18next.t("heading.consent")}
-          <span className="header-separator">&nbsp;&#x2022;&nbsp;</span>
-          {configuration[`assets.header-icon-${theme}`] ? (
-            <div className="app-icon-header">
-              <div style={{ display: miniIconLoaded ? "none" : "block" }} className="spinner" />
-              <img
-                style={{ display: miniIconLoaded ? "block" : "none" }}
-                onLoad={() => setMiniIconLoaded(true)}
-                alt={appName}
-                src={configuration[`assets.header-icon-${theme}`]}
-              />
-            </div>
-          ) : (
-            <strong className="app-name">{appName}</strong>
-          )}
-        </h3>
-        <div className="consent-form">
-          <p>{i18next.t("message.consent", { app_name: clientInfo.displayName })}</p>
-          <ul className="scope-container">
-            {requiredScopes.map((scope) => (
-              <li className="scope-item" key={scope}>
-                <div className="circle">
-                  <div className="checkmark"></div>
-                </div>
-                <div className="scope-item-desc">{permissionsInfo[scope].description}</div>
-              </li>
-            ))}
-          </ul>
-          <p className="fineprint">{i18next.t("message.consent-warning")}</p>
-        </div>
+    <div className="form form-wide">
+      <BrandHeader
+        title={i18next.t("heading.consent")}
+        subtitle={i18next.t("message.consent", { app_name: clientInfo.displayName })}
+      />
+
+      <div className="consent-form noselect">
+        <ul className="scope-container">
+          {requiredScopes.map((scope) => (
+            <li className="scope-item" key={scope}>
+              <span className="scope-item-icon" aria-hidden="true">
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </span>
+              <div className="scope-item-desc">{permissionsInfo[scope]?.description || scope}</div>
+            </li>
+          ))}
+        </ul>
+        <p className="consent-notice">{i18next.t("message.consent-warning")}</p>
       </div>
-      <div className="page-links"></div>
+
       <div className="multi-action">
-        <input
-          disabled={!clientInfo || !permissionsInfo}
-          type="button"
-          onClick={onConsent}
-          className="button"
-          value={submitButtonText}
-        />
-        <input type="button" onClick={onDeny} className="button outline" value={i18next.t("button.refuse")} />
+        <button type="button" onClick={onDeny} className="button outline">
+          {i18next.t("button.refuse")}
+        </button>
+        <button type="button" disabled={!clientInfo || !permissionsInfo} onClick={onConsent} className="button">
+          {submitButtonText}
+        </button>
       </div>
     </div>
   ) : (
     <div className="form-loader">
       <div className="spinner"></div>
-      Loading Consent...
+      <span>Loading Consent...</span>
     </div>
   );
 }
-

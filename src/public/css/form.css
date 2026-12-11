@@ -1,70 +1,132 @@
 .form {
   position: relative;
-  padding: 15px;
-  width: 45%;
-  max-width: 580px;
+  width: 100%;
+  max-width: 390px;
+  padding: 0;
+}
+
+.form.form-wide {
+  max-width: 440px;
+}
+
+.form.form-animate {
+  animation: form-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+/* Consent Screen */
+.consent-client-summary {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.consent-client-name {
+  color: var(--text-color);
+  font-weight: 500;
 }
 
 .consent-form .scope-container {
   user-select: none;
   list-style: none;
   padding: 0;
+  margin: 1.25rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .consent-form .scope-item {
   display: flex;
-  align-items: center;
-  margin-top: 0.5em;
-  color: var(--text-color);
-  border: 1px solid var(--form-input-border-color);
-  font-weight: 300;
-  padding: calc(var(--form-input-vertical-padding) * 2) calc(var(--form-input-vertical-padding) * 2);
+  align-items: flex-start;
+  gap: 0.75rem;
+  color: var(--text-secondary);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 400;
+  padding: 0.75rem 0.875rem;
   border-radius: var(--form-input-border-radius);
 }
 
-.consent-form .scope-item-desc {
-  margin-left: calc(var(--form-input-vertical-padding) * 2);
-}
-
-.circle {
-  position: relative;
-  background: var(--primary-button-color);
+.consent-form .scope-item-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
   border-radius: 50%;
-  min-width: 28px;
-  width: 28px;
-  height: 28px;
+  background-color: var(--surface-hover);
+  border: 1px solid var(--border-strong);
+  color: var(--text-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.checkmark {
-  position: absolute;
-  transform: rotate(45deg) translate(-50%, -50%);
-  left: 30%;
-  top: 50%;
-  height: calc(28px / 3);
-  width: calc(28px / 6);
-  border-bottom: 3px solid var(--primary-button-text-color);
-  border-right: 3px solid var(--primary-button-text-color);
+.consent-form .scope-item-desc {
+  flex: 1;
+  min-width: 0;
 }
 
-@media (max-width: 1199.99px) and (orientation: portrait) {
-  .form {
-    max-width: unset;
-    width: 100%;
-  }
+.consent-notice {
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+  text-align: left;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--text-subtle);
+}
+
+/* Form Layout & Fields */
+.form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
 }
 
 .form-group {
   position: relative;
-  margin-bottom: 0;
+  margin: 0;
+}
+
+.form-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.375rem;
 }
 
 .form-group label {
-  font-size: 0.9em;
+  font-size: 0.8125rem;
+  font-weight: 500;
   display: block;
-  margin-top: 8px;
-  margin-bottom: 4px;
-  color: var(--text-lighter-color);
+  margin-bottom: 0.375rem;
+  color: var(--text-secondary);
   user-select: none;
+}
+
+.form-label-row label {
+  margin-bottom: 0;
+}
+
+.label-link {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.label-link:hover {
+  color: var(--text-color);
 }
 
 .form-control {
@@ -72,179 +134,351 @@
   width: 100%;
   border: none;
   padding: 0;
-  font-size: 1em;
+  font-size: 0.9375rem;
   font-family: inherit;
-  border-radius: 0;
-  height: calc(1.5em + 0.75rem + 2px);
+  line-height: 1.4;
+  min-height: 42px;
+  color: var(--text-color);
+  background-color: transparent;
 }
 
-.form-control:active,
-.form-control:focus,
-.form-control:active,
 .form-control:focus {
   outline: none;
-  -webkit-box-shadow: none;
   box-shadow: none;
 }
 
-.form-control,
-.form-control:focus {
-  color: var(--text-color);
-  background-color: var(--background-color);
-}
-
 .form-control::placeholder {
-  color: var(--text-lighter-color);
-  opacity: 0.5;
+  color: var(--text-subtle);
+  opacity: 0.85;
 }
 
-.form-group > .form-control,
-.form-group > .form-control-multi {
-  width: calc(100% - (var(--form-input-horizontal-padding) * 2));
-  border: 1px solid var(--form-input-border-color);
-  padding-top: var(--form-input-vertical-padding);
-  padding-bottom: var(--form-input-vertical-padding);
-  padding-left: var(--form-input-horizontal-padding);
-  padding-right: var(--form-input-horizontal-padding);
-  border-radius: var(--form-input-border-radius);
-}
-
-.form-success-message {
-  color: var(--text-color);
+.form-group > .form-control {
   width: 100%;
-  text-align: center;
-  margin-top: 1rem;
+  background-color: var(--input-bg);
+  border: 1px solid var(--form-input-border-color);
+  padding: var(--form-input-vertical-padding) var(--form-input-horizontal-padding);
+  border-radius: var(--form-input-border-radius);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
 }
 
+.form-group > .form-control:hover {
+  border-color: var(--input-hover-border);
+}
+
+.form-group > .form-control:focus {
+  background-color: var(--background-color);
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+/* Password Input with Toggle */
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-wrapper > .form-control {
+  width: 100%;
+  background-color: var(--input-bg);
+  border: 1px solid var(--form-input-border-color);
+  padding: var(--form-input-vertical-padding) 2.65rem var(--form-input-vertical-padding) var(--form-input-horizontal-padding);
+  border-radius: var(--form-input-border-radius);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.input-wrapper > .form-control:hover {
+  border-color: var(--input-hover-border);
+}
+
+.input-wrapper > .form-control:focus {
+  background-color: var(--background-color);
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-subtle);
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.password-toggle:hover {
+  color: var(--text-color);
+  background-color: var(--surface-hover);
+}
+
+.password-toggle:focus-visible {
+  outline: none;
+  color: var(--text-color);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* Composite Phone Input */
+.form-control-multi {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  background-color: var(--input-bg);
+  border: 1px solid var(--form-input-border-color);
+  border-radius: var(--form-input-border-radius);
+  overflow: hidden;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+}
+
+.form-control-multi:hover {
+  border-color: var(--input-hover-border);
+}
+
+.form-control-multi:focus-within {
+  background-color: var(--background-color);
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.form-control-multi .dropdown {
+  flex-shrink: 0;
+  max-width: 118px;
+  padding: var(--form-input-vertical-padding) 0.5rem var(--form-input-vertical-padding) var(--form-input-horizontal-padding);
+  border: none;
+  border-right: 1px solid var(--border-subtle);
+  background-color: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.form-control-multi .dropdown:focus {
+  outline: none;
+}
+
+.form-control-multi .dropdown option {
+  background-color: var(--background-color);
+  color: var(--text-color);
+}
+
+.form-control-multi .form-control {
+  flex: 1;
+  min-width: 0;
+  padding: var(--form-input-vertical-padding) var(--form-input-horizontal-padding);
+}
+
+/* Autofill normalization */
 input:-webkit-autofill,
 input:-webkit-autofill:focus {
   transition:
     background-color 600000s 0s,
     color 600000s 0s;
 }
+
 input[data-autocompleted] {
   background-color: transparent !important;
 }
 
-.dropdown {
-  color: var(--text-color);
-  background-color: transparent !important;
-  border: none;
-  font-size: 1em;
-  width: "max-content";
+/* Actions, Divider & Footer Links */
+.form-actions {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
 }
 
-.dropdown:focus {
-  outline: none;
+.form-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.375rem 0;
+  color: var(--text-subtle);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  user-select: none;
 }
 
-.dropdown option {
-  color: initial;
+.form-divider::before,
+.form-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: var(--border-subtle);
 }
 
 .page-links {
-  line-height: 100%;
   width: 100%;
   display: flex;
-  justify-content: end;
+  justify-content: center;
   align-items: center;
-  margin: 1rem 0 1.5rem 0;
+  gap: 0.375rem;
+  margin-top: 1.375rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.page-links-between {
+  justify-content: space-between;
+  margin-top: 0.875rem;
+  margin-bottom: 0;
 }
 
 .page-link {
-  line-height: 100%;
-  color: var(--text-lighter-color);
+  color: var(--text-muted);
   text-decoration: none;
-  position: relative;
-  top: 2px;
-  font-size: 0.95em;
-  margin-left: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .page-link:hover {
   color: var(--text-color);
 }
 
+.resend-countdown {
+  font-size: 0.8125rem;
+  color: var(--text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Inline Feedback Messages */
 .form-error-message {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: var(--primary-button-error-color);
-  background-color: color-mix(in srgb, var(--primary-button-error-color) 8%, transparent);
-  font-size: 0.85em;
-  text-align: center;
-  min-height: 1.2em;
-  padding: 8px 12px;
-  border-radius: 6px;
-  border: 1px solid color-mix(in srgb, var(--primary-button-error-color) 20%, transparent);
-  opacity: 1;
-  transition:
-    opacity 0.2s ease-out,
-    transform 0.2s ease-out;
-  z-index: 1000;
-  max-width: 90%;
-  width: auto;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.6875rem 0.875rem;
+  border-radius: var(--form-input-border-radius);
+  color: var(--error-text);
+  background-color: var(--error-bg);
+  border: 1px solid var(--error-border);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: left;
+  animation: form-enter 160ms ease-out;
 }
 
 .form-error-message:empty {
-  min-height: 0;
-  padding: 0;
-  border: none;
-  opacity: 0;
-  transform: translateX(-50%) translateY(10px);
-  pointer-events: none;
+  display: none;
 }
 
-.otp-wrapper {
-  position: relative;
-  cursor: text;
-  margin-top: 8px;
-}
-
-.otp-container {
+.form-success-message {
   display: flex;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.6875rem 0.875rem;
+  border-radius: var(--form-input-border-radius);
+  color: var(--success-text);
+  background-color: var(--success-bg);
+  border: 1px solid var(--success-border);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: left;
+  animation: form-enter 160ms ease-out;
 }
 
-.otp-slot {
-  flex: 1;
-  height: calc(1.5em + 0.75rem + 2px);
+.form-success-message:empty {
+  display: none;
+}
+
+/* Passkey Hero Icon */
+.passkey-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-color);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2em;
-  font-weight: 500;
+  margin-bottom: 1.25rem;
+}
+
+/* 6-Digit OTP Input */
+.otp-wrapper {
+  position: relative;
+  cursor: text;
+}
+
+.otp-container {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.5rem;
+}
+
+.otp-slot {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   border-radius: var(--form-input-border-radius);
   border: 1px solid var(--form-input-border-color);
-  background-color: var(--background-color);
+  background-color: var(--input-bg);
   color: var(--text-color);
-  transition: border-color 0.15s ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
   user-select: none;
 }
 
+.otp-slot-filled {
+  background-color: var(--background-color);
+  border-color: var(--border-strong);
+}
+
 .otp-slot-active {
-  border-color: var(--primary-button-color);
+  background-color: var(--background-color);
+  border-color: var(--input-focus-border);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .otp-caret {
   display: inline-block;
-  width: 2px;
-  height: 1.2em;
-  background-color: var(--primary-button-color);
+  width: 1.5px;
+  height: 1.15em;
+  background-color: var(--text-color);
   animation: otp-blink 1s step-end infinite;
 }
 
 @keyframes otp-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
 }
 
 .otp-real-input {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
   height: 100%;
   opacity: 0;
@@ -254,4 +488,19 @@ input[data-autocompleted] {
   color: transparent;
   caret-color: transparent;
   outline: none;
+}
+
+@media (max-width: 480px) {
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .form-control {
+    font-size: 1rem;
+  }
+
+  .otp-slot {
+    height: 44px;
+  }
 }

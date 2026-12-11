@@ -95,6 +95,7 @@
   "error.resend-failed": "சரிபார்ப்பு மின்னஞ்சல் அனுப்ப முடியவில்லை. மீண்டும் முயலவும்.",
   "error.pkce-missing-warning": "PKCE அங்கீகார அளவுருக்கள் (code_challenge) விடுபட்டுள்ளன. உங்கள் பயன்பாட்டிலிருந்து நேரடியாக உள்நுழையவும்.",
   "error.passkey-failed": "Passkey சரிபார்ப்பு தோல்வியடைந்தது. மீண்டும் முயலவும்.",
-  "error.passkey-register-failed": "Passkey பதிவு செய்ய முடியவில்லை. மீண்டும் முயலவும்."
+  "error.passkey-register-failed": "Passkey பதிவு செய்ய முடியவில்லை. மீண்டும் முயலவும்.",
+  "divider.or": "அல்லது"
 }
 

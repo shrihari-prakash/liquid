@@ -95,5 +95,6 @@
   "error.resend-failed": "Failed to resend the verification email. Please try again.",
   "error.pkce-missing-warning": "PKCE authorization parameters (code_challenge) are missing. Please initiate sign in directly from your application.",
   "error.passkey-failed": "Passkey verification failed. Please try again.",
-  "error.passkey-register-failed": "Could not register passkey. Please try again."
+  "error.passkey-register-failed": "Could not register passkey. Please try again.",
+  "divider.or": "or"
 }

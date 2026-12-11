@@ -1,6 +1,9 @@
 import { ConfigurationContext } from "../context/configuration.js";
-import { errorTextTimeout, getPlaceholder, useTitle } from "../utils/utils.js";
+import { getPlaceholder, useTitle } from "../utils/utils.js";
 import { post } from "../utils/api.js";
+import BrandHeader from "./brand-header.js";
+import OtpInput from "./otp-input.js";
+import PasswordInput from "./password-input.js";
 
 export default function ResetPassword() {
   const submitButtonText = i18next.t("button.change-password");
@@ -8,7 +11,6 @@ export default function ResetPassword() {
   const configuration = React.useContext(ConfigurationContext);
 
   const [errorMessage, setErrorMessage] = React.useState("");
-  // hasError removed - errors now shown in dedicated area
   const [submitting, setSubmitting] = React.useState(false);
 
   React.useEffect(() => useTitle(configuration["content.app-name"], i18next.t("title.reset-password")), []);
@@ -44,44 +46,46 @@ export default function ResetPassword() {
 
   return (
     <form className="form" onSubmit={resetPassword}>
-      <div className="noselect">
-        <h3>{i18next.t("heading.reset-password")}</h3>
-        <p className="app-tagline">{i18next.t("message.reset-password-instructions")}</p>
+      <BrandHeader
+        title={i18next.t("heading.reset-password")}
+        subtitle={i18next.t("message.reset-password-instructions")}
+      />
+
+      <div className="form-fields">
+        <div className="form-group">
+          <label htmlFor="code">{i18next.t("field.label.verification-code")}</label>
+          <OtpInput length={6} id="code" />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="password">{i18next.t("field.label.new-password")}</label>
+          <PasswordInput
+            id="password"
+            ariaLabel="Password"
+            placeholder={getPlaceholder(i18next.t("field.placeholder.new-password"), configuration)}
+            minLength="8"
+            autoComplete="new-password"
+            required={true}
+          />
+        </div>
       </div>
-      <div className="form-group first">
-        <label htmlFor="code">{i18next.t("field.label.verification-code")}</label>
-        <input
-          type="text"
-          className="form-control"
-          aria-label="Verification Code"
-          aria-required="true"
-          placeholder={getPlaceholder(i18next.t("field.placeholder.verification-code"), configuration)}
-          pattern="[0-9]*"
-          inputMode="numeric"
-          minLength="6"
-          autoComplete="off"
-          id="code"
-          required
-        />
+
+      <div className="form-error-message" role="alert">
+        {errorMessage}
       </div>
-      <div className="form-group mb-3 last">
-        <label htmlFor="password">{i18next.t("field.label.new-password")}</label>
-        <input
-          type="password"
-          className="form-control"
-          aria-label="Password"
-          aria-required="true"
-          placeholder={getPlaceholder(i18next.t("field.placeholder.new-password"), configuration)}
-          minLength="8"
-          autoComplete="new-password"
-          id="password"
-          required
-        />
+
+      <div className="form-actions">
+        <button type="submit" disabled={submitting} className="button">
+          {submitting && <span className="button-spinner" aria-hidden="true" />}
+          <span>{submitButtonText}</span>
+        </button>
       </div>
-      <div className="page-links"></div>
-      <input type="submit" disabled={submitting} className="button" value={submitButtonText} />
-      <div className="form-error-message">{errorMessage}</div>
+
+      <div className="page-links">
+        <a href={"/login" + window.location.search} className="page-link" aria-label="Login">
+          {i18next.t("link.login-minimal")}
+        </a>
+      </div>
     </form>
   );
 }
-
