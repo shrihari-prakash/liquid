@@ -7,6 +7,7 @@
   "title.reset-password": "கடவுச்சொல்லை மீட்டமைக்க",
   "title.verify-account": "கணக்கை நிரூபிக்கவும்",
   "title.verify-your-identity": "அடையாளத்தை நிரூபிக்கவும்",
+  "title.register-passkey": "Passkey சேர்க்கவும்",
 
   "heading.login": "உள்நுழைக",
   "heading.signup": "பதிவு செய்க",
@@ -16,6 +17,7 @@
   "heading.reset-password": "கடவுச்சொல்லை மீட்டமைக்க",
   "heading.verify-account": "கணக்கை நிரூபிக்கவும்",
   "heading.verify-your-identity": "அடையாளத்தை நிரூபிக்கவும்",
+  "heading.register-passkey": "Passkey சேர்க்கவும்",
 
   "error.too-many-retries": "மிக அதிகமான முயற்சிகள்",
   "error.too-many-requests": "மிக அதிகமான கோரிக்கைகள்",
@@ -39,6 +41,7 @@
   "message.reset-password-instructions": "உங்கள் மின்னஞ்சல் முகவரிக்கு சரிபார்ப்புக் குறியீடு அனுப்பப்பட்டது.",
   "message.page-not-found": "இந்த பக்கத்தை எங்களால் கண்டுபிடிக்க முடியவில்லை",
   "message.terms-and-conditions": "தொடர்வதன் மூலம், எங்கள் கொள்கைகளை ஏற்கிறீர்கள்",
+  "message.register-passkey": "Touch ID, Face ID அல்லது சாதன PIN மூலம் அடுத்த முறை வேகமாக உள்நுழையவும்.",
 
   "button.login": "உள்நுழைக",
   "button.signup": "கணக்கை துவங்குங்கள்",
@@ -50,6 +53,9 @@
   "button.verify": "சரிபார்க்கவும்",
   "button.signup.google": "Google மூலம் பதிவு செய்யவும்",
   "button.signin.google": "Google மூலம் தொடரவும்",
+  "button.signin.passkey": "Passkey மூலம் தொடரவும்",
+  "button.create-passkey": "Passkey உருவாக்கவும்",
+  "button.skip-for-now": "இப்போது தவிர்க்கவும்",
   "button.terms-of-use": "பயன்பாட்டு விதிமுறைகள்",
   "button.privacy-policy": "தனியுரிமைக் கொள்கை",
 
@@ -87,6 +93,8 @@
   "link.resend-code": "மறுபடி அனுப்புக்",
 
   "error.resend-failed": "சரிபார்ப்பு மின்னஞ்சல் அனுப்ப முடியவில்லை. மீண்டும் முயலவும்.",
-  "error.pkce-missing-warning": "PKCE அங்கீகார அளவுருக்கள் (code_challenge) விடுபட்டுள்ளன. உங்கள் பயன்பாட்டிலிருந்து நேரடியாக உள்நுழையவும்."
+  "error.pkce-missing-warning": "PKCE அங்கீகார அளவுருக்கள் (code_challenge) விடுபட்டுள்ளன. உங்கள் பயன்பாட்டிலிருந்து நேரடியாக உள்நுழையவும்.",
+  "error.passkey-failed": "Passkey சரிபார்ப்பு தோல்வியடைந்தது. மீண்டும் முயலவும்.",
+  "error.passkey-register-failed": "Passkey பதிவு செய்ய முடியவில்லை. மீண்டும் முயலவும்."
 }
 

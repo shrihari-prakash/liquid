@@ -7,6 +7,7 @@
   "title.reset-password": "Reset your password",
   "title.verify-account": "Verify Your Account",
   "title.verify-your-identity": "Verify Your Identity",
+  "title.register-passkey": "Add a Passkey",
 
   "heading.login": "Login to",
   "heading.signup": "Create Account",
@@ -16,6 +17,7 @@
   "heading.reset-password": "Reset your password",
   "heading.verify-account": "Verify Your Account",
   "heading.verify-your-identity": "Verify Your Identity",
+  "heading.register-passkey": "Add a Passkey for",
 
   "error.too-many-retries": "Too Many Retries",
   "error.too-many-requests": "Too Many Requests",
@@ -39,6 +41,7 @@
   "message.reset-password-instructions": "A verification code was sent to your email address.",
   "message.page-not-found": "This page could not be found",
   "message.terms-and-conditions": "By continuing, you agree to our policies",
+  "message.register-passkey": "Sign in faster next time with Touch ID, Face ID, or your device PIN.",
 
   "button.login": "Login",
   "button.signup": "Create Account",
@@ -50,6 +53,9 @@
   "button.verify": "Verify",
   "button.signup.google": "Signup with Google",
   "button.signin.google": "Continue with Google",
+  "button.signin.passkey": "Continue with Passkey",
+  "button.create-passkey": "Create Passkey",
+  "button.skip-for-now": "Skip for now",
   "button.terms-of-use": "Terms of use",
   "button.privacy-policy": "Privacy Policy",
 
@@ -87,5 +93,7 @@
   "link.resend-code": "Resend Code",
 
   "error.resend-failed": "Failed to resend the verification email. Please try again.",
-  "error.pkce-missing-warning": "PKCE authorization parameters (code_challenge) are missing. Please initiate sign in directly from your application."
+  "error.pkce-missing-warning": "PKCE authorization parameters (code_challenge) are missing. Please initiate sign in directly from your application.",
+  "error.passkey-failed": "Passkey verification failed. Please try again.",
+  "error.passkey-register-failed": "Could not register passkey. Please try again."
 }

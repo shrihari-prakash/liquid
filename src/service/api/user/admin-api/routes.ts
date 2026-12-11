@@ -20,6 +20,8 @@ import GET_InviteCodes, { GET_InviteCodesValidator } from "../shared/invite-code
 import PUT_CustomData, { PUT_CustomDataValidator } from "../shared/custom-data.put.js";
 import GET_LoginHistory, { GET_LoginHistoryValidator } from "../shared/login-history.get.js";
 import POST_Search, { POST_SearchValidator } from "./search.post.js";
+import GET_AdminPasskeys, { GET_AdminPasskeysValidator } from "./passkeys.get.js";
+import DELETE_AdminPasskey, { DELETE_AdminPasskeyValidator } from "./passkey.delete.js";
 
 const AdminApiRouter = express.Router();
 
@@ -49,6 +51,11 @@ if (canUseInviteOnly) {
 
 if (Configuration.get("privilege.can-use-admin-user-search-api")) {
   AdminApiRouter.post("/search", ...DelegatedAuthFlow, ...POST_SearchValidator, POST_Search);
+}
+
+if (Configuration.get("passkey.enabled")) {
+  AdminApiRouter.get("/passkeys", ...DelegatedAuthFlow, ...GET_AdminPasskeysValidator, GET_AdminPasskeys);
+  AdminApiRouter.delete("/passkeys/:passkeyId", ...DelegatedAuthFlow, ...DELETE_AdminPasskeyValidator, DELETE_AdminPasskey);
 }
 
 export default AdminApiRouter;

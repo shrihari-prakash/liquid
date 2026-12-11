@@ -1491,3 +1491,100 @@ The following MongoDB operators are supported in object queries:
 ```
 
 </details>
+
+<details>
+<summary>
+### List User Passkeys
+<br/>
+Retrieves all passkeys registered for a target user account.
+</summary>
+
+#### Authentication
+
+Requires delegated authentication. Requires `passkey.enabled` to be `true`.
+
+#### Scope
+
+`admin:profile:passkey:read` (or) role = `super_admin`
+
+#### URL
+
+**GET /user/admin-api/passkeys**
+
+#### Query Parameters
+
+| Parameter | Type   | Description              | Required / Optional |
+| --------- | ------ | ------------------------ | ------------------- |
+| target    | string | User ID of the account.  | Required            |
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "passkeys": [
+      {
+        "_id": "66a1f2b3c4d5e6f7a8b9c0d1",
+        "name": "MacBook Touch ID",
+        "deviceType": "multiDevice",
+        "backedUp": true,
+        "transports": ["internal", "hybrid"],
+        "lastUsedAt": "2026-12-11T10:15:00.000Z",
+        "createdAt": "2026-12-10T09:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>
+### Revoke User Passkey
+<br/>
+Removes a passkey belonging to a target user account (for account recovery or device revocation).
+</summary>
+
+#### Authentication
+
+Requires delegated authentication. Requires `passkey.enabled` to be `true`.
+
+#### Scope
+
+`admin:profile:passkey:write` (or) role = `super_admin`
+
+#### Special Instructions
+
+Requires the acting admin's role rank to be sufficient for the target user's role (or `super_admin`).
+
+#### URL
+
+**DELETE /user/admin-api/passkeys/:passkeyId**
+
+#### Path Parameters
+
+| Parameter | Type   | Description            | Required / Optional |
+| --------- | ------ | ---------------------- | ------------------- |
+| passkeyId | string | ID of the passkey.     | Required            |
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "deleted": true
+  }
+}
+```
+
+#### Error Responses
+
+| HTTP Status | Description |
+| ----------- | ----------- |
+| 401 | Insufficient privileges or role rank too low. |
+| 404 | Passkey not found. |
+
+</details>

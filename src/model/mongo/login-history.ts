@@ -17,7 +17,7 @@ const loginHistorySchema = {
   },
   source: {
     type: String,
-    enum: ["password", "google"],
+    enum: ["password", "google", "passkey"],
     required: true,
   },
   targetId: {
@@ -47,6 +47,6 @@ export type LoginHistoryInterface = {
   ipAddress?: string;
   success?: boolean;
   reason?: string;
-  source: "password" | "google";
+  source: "password" | "google" | "passkey";
   targetId: string | ObjectId;
 };

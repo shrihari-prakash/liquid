@@ -1376,6 +1376,69 @@
     "relatedOptions": ["2fa.email.enabled"]
   },
   {
+    "name": "passkey.enabled",
+    "displayName": "Passkey Enabled",
+    "envName": "PASSKEY_ENABLED",
+    "description": "Specifies if users can register and authenticate with passkeys (WebAuthn).",
+    "type": "boolean",
+    "default": false,
+    "relatedOptions": ["passkey.rp-id", "passkey.rp-name", "passkey.origins"]
+  },
+  {
+    "name": "passkey.rp-id",
+    "displayName": "Passkey Relying Party ID",
+    "envName": "PASSKEY_RP_ID",
+    "description": "Relying Party ID (domain) used for WebAuthn passkeys. Defaults to the hostname of system.app-host.",
+    "type": "string",
+    "default": "",
+    "relatedOptions": ["passkey.enabled", "system.app-host"]
+  },
+  {
+    "name": "passkey.rp-name",
+    "displayName": "Passkey Relying Party Name",
+    "envName": "PASSKEY_RP_NAME",
+    "description": "Display name shown to users during passkey registration. Defaults to system.app-name.",
+    "type": "string",
+    "default": "",
+    "relatedOptions": ["passkey.enabled", "system.app-name"]
+  },
+  {
+    "name": "passkey.origins",
+    "displayName": "Passkey Allowed Origins",
+    "envName": "PASSKEY_ORIGINS",
+    "description": "Comma-separated list of allowed WebAuthn origins. Defaults to system.app-host.",
+    "type": "stringArray",
+    "default": [],
+    "relatedOptions": ["passkey.enabled", "system.app-host"]
+  },
+  {
+    "name": "passkey.challenge-lifetime",
+    "displayName": "Passkey Challenge Lifetime",
+    "envName": "PASSKEY_CHALLENGE_LIFETIME",
+    "description": "Lifetime in seconds for WebAuthn registration and authentication challenges.",
+    "type": "number",
+    "default": 300,
+    "relatedOptions": ["passkey.enabled"]
+  },
+  {
+    "name": "passkey.max-per-user",
+    "displayName": "Max Passkeys Per User",
+    "envName": "PASSKEY_MAX_PER_USER",
+    "description": "Maximum number of passkeys a single user can register.",
+    "type": "number",
+    "default": 10,
+    "relatedOptions": ["passkey.enabled"]
+  },
+  {
+    "name": "passkey.user-verification",
+    "displayName": "Passkey User Verification",
+    "envName": "PASSKEY_USER_VERIFICATION",
+    "description": "WebAuthn user verification requirement (required, preferred, or discouraged).",
+    "type": "string",
+    "default": "preferred",
+    "relatedOptions": ["passkey.enabled"]
+  },
+  {
     "name": "system.exposed-options",
     "displayName": "System Exposed Options",
     "envName": "SYSTEM_EXPOSED_OPTIONS",
@@ -1414,7 +1477,8 @@
       "user.login.require-browser-info",
       "user.login.require-os-info",
       "user.account-creation.sso.google.enabled",
-      "user.password-reset.require-current-password"
+      "user.password-reset.require-current-password",
+      "passkey.enabled"
     ]
   }
 ]

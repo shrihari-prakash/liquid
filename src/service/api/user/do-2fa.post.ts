@@ -13,6 +13,7 @@ import { VerificationCodeType } from "../../../enum/verification-code.js";
 import UserModel, { UserInterface } from "../../../model/mongo/user.js";
 import { Configuration } from "../../../singleton/configuration.js";
 import LoginHistoryModel, { LoginHistoryInterface } from "../../../model/mongo/login-history.js";
+import PasskeyModel from "../../../model/mongo/passkey.js";
 import { LoginFailure } from "../../../enum/login-failure.js";
 
 export const POST_Do2FAValidator = [
@@ -47,12 +48,16 @@ const POST_Do2FA = async (req: Request, res: Response): Promise<void> => {
       await new LoginHistoryModel(loginMeta).save();
       log.info("Login metadata saved to database %o.", loginMeta);
     }
+    let hasPasskey = false;
+    if (Configuration.get("passkey.enabled")) {
+      hasPasskey = Boolean(await PasskeyModel.exists({ userId: user._id }));
+    }
     req.session.save(function (err) {
       if (err) {
         log.error(err);
         return res.status(statusCodes.internalError).json(new ErrorResponse(errorMessages.internalError));
       }
-      return res.status(statusCodes.success).json(new SuccessResponse({ userInfo: user }));
+      return res.status(statusCodes.success).json(new SuccessResponse({ hasPasskey, userInfo: user }));
     });
   } catch (err: any) {
     log.error(err);

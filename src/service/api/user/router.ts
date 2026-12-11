@@ -18,6 +18,7 @@ import POST_Block, { POST_BlockValidator } from "./block.post.js";
 import POST_Unblock, { POST_UnblockValidator } from "./unblock.post.js";
 import POST_2FA, { POST_2FAValidator } from "./2fa.post.js";
 import POST_Do2FA, { POST_Do2FAValidator } from "./do-2fa.post.js";
+import PasskeyRouter from "./passkeys/router.js";
 import GET_Code, { GET_CodeValidator } from "./code.get.js";
 import GET_Followers from "./followers.get.js";
 import GET_Following from "./following.get.js";
@@ -98,6 +99,11 @@ UserRouter.use("/client-api", ClientApiRouter);
 
 // Admin APIs
 UserRouter.use("/admin-api", AdminApiRouter);
+
+// Passkeys
+if (Configuration.get("passkey.enabled")) {
+  UserRouter.use("/passkeys", PasskeyRouter);
+}
 
 // User info
 UserRouter.get("/me", ...DelegatedAuthFlow, GET_Me);

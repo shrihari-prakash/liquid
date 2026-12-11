@@ -48,6 +48,7 @@ const sidebars = {
       label: "Features",
       items: [
         "features/Two-Factor-Authentication",
+        "features/Passkeys",
         "features/Invite-Only-Mode",
         "features/Profile-Pictures",
         "features/Google-SSO",

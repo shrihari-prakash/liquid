@@ -71,6 +71,8 @@ export function activateRateLimiters(app: any) {
   // Potentially dangerous APIs for the system. Treated as extreme APIs.
   app.post("/user/create", RateLimiter.EXTREME);
   app.post("/user/login", RateLimiter.HEAVY);
+  app.post("/user/passkeys/login/options", RateLimiter.HEAVY);
+  app.post("/user/passkeys/login/verify", RateLimiter.HEAVY);
   app.get("/user/code", RateLimiter.EXTREME);
   app.get("/user/do-2fa", RateLimiter.EXTREME);
 }

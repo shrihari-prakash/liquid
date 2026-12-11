@@ -11,6 +11,14 @@ import {
   humanReadableToSnakeCase,
 } from "../utils/utils.js";
 import { get, post } from "../utils/api.js";
+import PasskeyIcon from "./passkey-icon.js";
+import {
+  completeAuthFlow,
+  hasBrowserPasskeyHint,
+  isWebAuthnSupported,
+  loginWithPasskey,
+  setBrowserPasskeyHint,
+} from "../utils/webauthn.js";
 
 export default function Login() {
   const submitButtonText = i18next.t("button.login");
@@ -24,8 +32,10 @@ export default function Login() {
   const [miniIconLoaded, setMiniIconLoaded] = React.useState(false);
   const [existingSession, setExistingSession] = React.useState(null);
   const [isLoggedIn, setIsLoggedIn] = React.useState(false);
+  const conditionalAbortRef = React.useRef(null);
 
   const appName = configuration["content.app-name"];
+  const passkeyAvailable = Boolean(configuration["passkey.enabled"] && isWebAuthnSupported());
 
   React.useEffect(() => useTitle(configuration["content.app-name"], i18next.t("title.login")), []);
 
@@ -53,15 +63,65 @@ export default function Login() {
         if (response.ok) {
           setIsLoggedIn(true);
           console.log("Bypassing login screen due to an existing session...");
-          onLogin({});
+          onLogin({ bypassPasskeyPrompt: true });
+          return;
         }
       }
       const ssoToken = urlParams.get("ssoToken");
       if (ssoToken) {
         setIsLoggedIn(true);
         onSSOComplete(ssoToken);
+        return;
+      }
+      const startConditionalMediation = async () => {
+        if (typeof PublicKeyCredential.isConditionalMediationAvailable !== "function") {
+          return;
+        }
+        try {
+          const canAutofill = await PublicKeyCredential.isConditionalMediationAvailable();
+          if (canAutofill) {
+            const controller = new AbortController();
+            conditionalAbortRef.current = controller;
+            const result = await loginWithPasskey({ mediation: "conditional", signal: controller.signal });
+            if (result.ok) {
+              onLogin({ ...result.data.data, usedPasskey: true });
+            }
+          }
+        } catch (e) {
+          if (e?.name !== "AbortError") {
+            console.debug("Conditional passkey mediation ended:", e?.name || e);
+          }
+        }
+      };
+
+      if (configuration["passkey.enabled"] && isWebAuthnSupported()) {
+        if (hasBrowserPasskeyHint()) {
+          try {
+            const controller = new AbortController();
+            conditionalAbortRef.current = controller;
+            const result = await loginWithPasskey({ signal: controller.signal });
+            if (result.ok) {
+              onLogin({ ...result.data.data, usedPasskey: true });
+              return;
+            }
+            if (result.status === 401) {
+              setBrowserPasskeyHint(false);
+            }
+          } catch (e) {
+            if (e?.name === "AbortError") {
+              return;
+            }
+            if (e?.name !== "NotAllowedError") {
+              console.debug("Auto passkey login skipped:", e?.name || e);
+            }
+          }
+        }
+        await startConditionalMediation();
       }
     })();
+    return () => {
+      conditionalAbortRef.current?.abort();
+    };
   }, []);
 
   const onSubmitError = (props) => {
@@ -82,13 +142,16 @@ export default function Login() {
       urlParams.set("target", data.userInfo._id);
       urlParams.set("session_hash", data.sessionHash);
       window.location = `/2fa?${urlParams.toString()}`;
-    } else {
+    } else if (data.bypassPasskeyPrompt) {
       afterLogin(configuration);
+    } else {
+      completeAuthFlow(data, configuration);
     }
   }
 
   async function login(event) {
     event.preventDefault();
+    conditionalAbortRef.current?.abort();
     setErrorMessage("");
     const username = document.getElementById("username").value;
     const password = document.getElementById("password").value;
@@ -121,6 +184,40 @@ export default function Login() {
       setSubmitting(false);
     }
   }
+
+  const handlePasskeyClick = async (event) => {
+    event.preventDefault();
+    conditionalAbortRef.current?.abort();
+    setErrorMessage("");
+    setSubmitting(true);
+    try {
+      const result = await loginWithPasskey();
+      if (result.ok) {
+        onLogin({ ...result.data.data, usedPasskey: true });
+      } else {
+        console.error("Passkey login failed:", result.status, result.error);
+        if (result.status === 401) {
+          setBrowserPasskeyHint(false);
+        }
+        if (result.error?.error === "RateLimitError") {
+          onSubmitError({ errorText: i18next.t("error.too-many-retries") });
+        } else if (result.error?.error === "ResourceNotActive") {
+          onSubmitError({ errorText: i18next.t("error.account-not-verified") });
+        } else {
+          onSubmitError({ errorText: i18next.t("error.passkey-failed") });
+        }
+      }
+    } catch (e) {
+      if (e?.name !== "AbortError") {
+        console.error("Passkey WebAuthn error:", e);
+      }
+      if (e?.name !== "NotAllowedError" && e?.name !== "AbortError") {
+        onSubmitError({ errorText: i18next.t("error.passkey-failed") });
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleSSOClick = (event) => {
     event.preventDefault();
@@ -158,7 +255,7 @@ export default function Login() {
       { json: true },
     );
     if (result.ok) {
-      afterLogin(configuration);
+      completeAuthFlow(result.data.data, configuration);
     } else {
       setIsLoggedIn(false);
       onSubmitError({ errorText: i18next.t("error.invalid-login") });
@@ -235,7 +332,7 @@ export default function Login() {
           aria-required="true"
           placeholder={getPlaceholder(i18next.t("field.placeholder.username-or-email"), configuration)}
           minLength="6"
-          autoComplete="username"
+          autoComplete="username webauthn"
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck="false"
@@ -279,6 +376,12 @@ export default function Login() {
       </div>
       <div className="flex flex-col gap">
         <input type="submit" disabled={submitting} className="button" value={submitButtonText} />
+        {passkeyAvailable && (
+          <button type="button" disabled={submitting} onClick={handlePasskeyClick} className="button outline">
+            <PasskeyIcon />
+            {i18next.t("button.signin.passkey")}
+          </button>
+        )}
         {configuration["user.account-creation.sso.google.enabled"] && (
           <a onClick={handleSSOClick} className="ghost-link">
             <button type="button" disabled={submitting} className={"button outline"}>

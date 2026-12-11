@@ -1,6 +1,7 @@
 import { ConfigurationContext } from "../context/configuration.js";
 import { afterLogin, errorTextTimeout, getPlaceholder, useTitle } from "../utils/utils.js";
 import { post } from "../utils/api.js";
+import { completeAuthFlow } from "../utils/webauthn.js";
 
 const OtpInput = ({ length = 6, id, autoFocus = true }) => {
   const [value, setValue] = React.useState("");
@@ -95,7 +96,7 @@ export default function TwoFactorAuthentication() {
     try {
       const result = await post("/user/do-2fa", { target, code, sessionHash });
       if (result.ok) {
-        afterLogin(configuration);
+        completeAuthFlow(result.data.data, configuration);
       } else {
         onSubmitError({ errorText: i18next.t("error.invalid-code") });
       }

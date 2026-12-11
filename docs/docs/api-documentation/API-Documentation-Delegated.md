@@ -1789,3 +1789,352 @@ Requires delegated authentication.
 
 </details>
 
+<details>
+<summary>
+### List Passkeys
+<br/>
+Retrieves all passkeys registered for the authenticated user.
+</summary>
+
+#### Authentication
+
+Requires delegated authentication (`Bearer` access token). Requires `passkey.enabled` to be `true`.
+
+#### Scope
+
+`delegated:profile:passkey:read`
+
+#### URL
+
+**GET /user/passkeys**
+
+#### Response Parameters
+
+| Parameter | Type  | Description |
+| --------- | ----- | ----------- |
+| passkeys  | array | Array of sanitized passkey metadata objects (never includes `publicKey` or `credentialId`). |
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "passkeys": [
+      {
+        "_id": "66a1f2b3c4d5e6f7a8b9c0d1",
+        "name": "MacBook Touch ID",
+        "deviceType": "multiDevice",
+        "backedUp": true,
+        "transports": ["internal", "hybrid"],
+        "lastUsedAt": "2026-12-11T10:15:00.000Z",
+        "createdAt": "2026-12-10T09:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>
+### Begin Passkey Registration
+<br/>
+Generates WebAuthn creation options and a single-use `challengeId` for registering a new passkey.
+</summary>
+
+#### Authentication
+
+Requires delegated authentication (`Bearer` access token) **or** an active Liquid login session cookie. Requires `passkey.enabled` to be `true`.
+
+#### Scope
+
+`delegated:profile:passkey:write` (when using an OAuth Bearer token)
+
+#### URL
+
+**POST /user/passkeys/register/options**
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "challengeId": "k9vX2mQpL8nR4tW7zB3cF6hJ1sD5yA0q",
+    "options": {
+      "challenge": "...",
+      "rp": { "name": "Liquid", "id": "localhost" },
+      "user": { "id": "...", "name": "john_doe", "displayName": "John Doe" },
+      "pubKeyCredParams": [{ "alg": -7, "type": "public-key" }],
+      "excludeCredentials": [],
+      "authenticatorSelection": {
+        "residentKey": "required",
+        "userVerification": "preferred"
+      }
+    }
+  }
+}
+```
+
+#### Error Responses
+
+| HTTP Status | Description |
+| ----------- | ----------- |
+| 400 | `PasskeyLimitReached` — user has reached `passkey.max-per-user`. |
+| 401 | Unauthorized or insufficient scope. |
+
+</details>
+
+<details>
+<summary>
+### Finish Passkey Registration
+<br/>
+Verifies the WebAuthn attestation response from `navigator.credentials.create()` and saves the passkey.
+</summary>
+
+#### Authentication
+
+Requires delegated authentication (`Bearer` access token) **or** an active Liquid login session cookie. Requires `passkey.enabled` to be `true`.
+
+#### Scope
+
+`delegated:profile:passkey:write` (when using an OAuth Bearer token)
+
+#### URL
+
+**POST /user/passkeys/register/verify**
+
+#### Request Body
+
+| Parameter   | Type   | Description | Required / Optional |
+| ----------- | ------ | ----------- | ------------------- |
+| challengeId | string | Challenge ID returned by `/user/passkeys/register/options`. | Required |
+| credential  | object | JSON-serialized `PublicKeyCredential` from `navigator.credentials.create()`. | Required |
+| name        | string | Friendly label for the passkey (1–64 chars). Auto-derived if omitted. | Optional |
+
+#### Browser Example
+
+```js
+const credential = await navigator.credentials.create({
+  publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+});
+await fetch("/user/passkeys/register/verify", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    challengeId,
+    credential: credential.toJSON(),
+    name: "MacBook Touch ID",
+  }),
+});
+```
+
+#### Response Sample (201 Created)
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "passkey": {
+      "_id": "66a1f2b3c4d5e6f7a8b9c0d1",
+      "name": "MacBook Touch ID",
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "transports": ["internal", "hybrid"],
+      "lastUsedAt": null,
+      "createdAt": "2026-12-11T10:20:00.000Z"
+    }
+  }
+}
+```
+
+#### Error Responses
+
+| HTTP Status | Description |
+| ----------- | ----------- |
+| 400 | Invalid/expired `challengeId`, failed WebAuthn verification, or `PasskeyLimitReached`. |
+| 409 | Duplicate credential ID already registered. |
+
+</details>
+
+<details>
+<summary>
+### Rename Passkey
+<br/>
+Updates the display label of one of the user's registered passkeys.
+</summary>
+
+#### Authentication
+
+Requires delegated authentication (`Bearer` access token). Requires `passkey.enabled` to be `true`.
+
+#### Scope
+
+`delegated:profile:passkey:write`
+
+#### URL
+
+**PATCH /user/passkeys/:passkeyId**
+
+#### Request Body
+
+| Parameter | Type   | Description | Required / Optional |
+| --------- | ------ | ----------- | ------------------- |
+| name      | string | New friendly label (1–64 characters). | Required |
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "passkey": {
+      "_id": "66a1f2b3c4d5e6f7a8b9c0d1",
+      "name": "Work Laptop",
+      "deviceType": "multiDevice",
+      "backedUp": true,
+      "transports": ["internal", "hybrid"],
+      "lastUsedAt": "2026-12-11T10:15:00.000Z",
+      "createdAt": "2026-12-10T09:00:00.000Z"
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>
+### Remove Passkey
+<br/>
+Deletes one of the user's registered passkeys.
+</summary>
+
+#### Authentication
+
+Requires delegated authentication (`Bearer` access token). Requires `passkey.enabled` to be `true`.
+
+#### Scope
+
+`delegated:profile:passkey:write`
+
+#### URL
+
+**DELETE /user/passkeys/:passkeyId**
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "deleted": true
+  }
+}
+```
+
+#### Error Responses
+
+| HTTP Status | Description |
+| ----------- | ----------- |
+| 400 | `CannotRemoveLastAuthMethod` — cannot delete the last passkey when the user has no password and no SSO. |
+| 404 | Passkey not found for this user. |
+
+</details>
+
+<details>
+<summary>
+### Begin Passkey Login
+<br/>
+Generates WebAuthn assertion options and a single-use `challengeId` for signing in with a passkey.
+</summary>
+
+#### Authentication
+
+No Authentication (public endpoint, rate-limited with `RateLimiter.HEAVY`). Requires `passkey.enabled` to be `true`.
+
+#### URL
+
+**POST /user/passkeys/login/options**
+
+#### Request Body
+
+| Parameter | Type   | Description | Required / Optional |
+| --------- | ------ | ----------- | ------------------- |
+| username  | string | Optional username to scope `allowCredentials`. Omit for discoverable (usernameless) login. | Optional |
+| email     | string | Optional email to scope `allowCredentials`. Omit for discoverable (usernameless) login. | Optional |
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "challengeId": "z7mQ4pN2xR9tW1vC8bK5hF3jL6sD0yAe",
+    "options": {
+      "challenge": "...",
+      "timeout": 60000,
+      "rpId": "localhost",
+      "userVerification": "preferred"
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>
+### Finish Passkey Login
+<br/>
+Verifies a WebAuthn assertion from `navigator.credentials.get()` and creates an authenticated Liquid session.
+</summary>
+
+#### Authentication
+
+No Authentication (public endpoint, rate-limited with `RateLimiter.HEAVY`). Requires `passkey.enabled` to be `true`.
+
+#### URL
+
+**POST /user/passkeys/login/verify**
+
+#### Request Body
+
+| Parameter   | Type   | Description | Required / Optional |
+| ----------- | ------ | ----------- | ------------------- |
+| challengeId | string | Challenge ID returned by `/user/passkeys/login/options`. | Required |
+| credential  | object | JSON-serialized `PublicKeyCredential` from `navigator.credentials.get()`. | Required |
+| userAgent   | string | Browser user-agent string (required when `user.login.require-user-agent` is `true`). | Conditional |
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "2faEnabled": false,
+    "hasPasskey": true,
+    "userInfo": {
+      "_id": "66a1f2b3c4d5e6f7a8b9c0d0",
+      "username": "john_doe",
+      "email": "johndoe@example.com"
+    }
+  }
+}
+```
+
+#### Error Responses
+
+| HTTP Status | Description |
+| ----------- | ----------- |
+| 401 | Invalid/expired challenge, invalid WebAuthn signature/counter, inactive/deleted account, or unverified email. |
+| 403 | Account is banned. |
+
+</details>
+
+

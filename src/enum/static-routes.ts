@@ -7,5 +7,6 @@ export const StaticRoutes = {
   RESET_PASSWORD: "/reset-password",
   CONSENT: "/consent",
   "2FA": "/2fa",
+  REGISTER_PASSKEY: "/register-passkey",
   NOT_FOUND: "/not-found"
 };

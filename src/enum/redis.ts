@@ -3,4 +3,5 @@ export const RedisPrefixes = {
   CODE: "code:",
   USER: "user:",
   ROLE_INVALIDATION: "role_invalidation:",
+  PASSKEY_CHALLENGE: "passkey_challenge:",
 };

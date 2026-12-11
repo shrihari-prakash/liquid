@@ -64,6 +64,24 @@
     "parent": "delegated:profile:2fa:all"
   },
   {
+    "name": "delegated:profile:passkey:all",
+    "description": "View and manage passkeys for your account.",
+    "adminDescription": "View and manage passkeys of user accounts on behalf of them.",
+    "parent": "delegated:profile:all"
+  },
+  {
+    "name": "delegated:profile:passkey:read",
+    "description": "View registered passkeys for your account.",
+    "adminDescription": "View registered passkeys of user accounts on behalf of them.",
+    "parent": "delegated:profile:passkey:all"
+  },
+  {
+    "name": "delegated:profile:passkey:write",
+    "description": "Add, rename, and remove passkeys for your account.",
+    "adminDescription": "Manage passkeys of user accounts on behalf of them.",
+    "parent": "delegated:profile:passkey:all"
+  },
+  {
     "name": "delegated:profile:search",
     "description": "Search for people on your behalf.",
     "adminDescription": "Search for people on behalf of a user.",
@@ -450,6 +468,21 @@
     "name": "admin:profile:custom-data:write",
     "description": "Modify custom data of user accounts in the system.",
     "parent": "admin:profile:all"
+  },
+  {
+    "name": "admin:profile:passkey:all",
+    "description": "View and manage passkeys of user accounts in the system.",
+    "parent": "admin:profile:all"
+  },
+  {
+    "name": "admin:profile:passkey:read",
+    "description": "View registered passkeys of user accounts in the system.",
+    "parent": "admin:profile:passkey:all"
+  },
+  {
+    "name": "admin:profile:passkey:write",
+    "description": "Revoke passkeys of user accounts in the system.",
+    "parent": "admin:profile:passkey:all"
   },
   {
     "name": "admin:social:all",

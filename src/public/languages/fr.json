@@ -7,6 +7,7 @@
   "title.reset-password": "Réinitialisez votre mot de passe",
   "title.verify-account": "Vérifiez votre compte",
   "title.verify-your-identity": "Vérifiez Votre Identité",
+  "title.register-passkey": "Ajouter une clé d'accès",
 
   "heading.login": "Se connecter",
   "heading.signup": "S'inscrire",
@@ -16,6 +17,7 @@
   "heading.reset-password": "Réinitialisez votre mot de passe",
   "heading.verify-account": "Vérifiez votre compte",
   "heading.verify-your-identity": "Vérifiez Votre Identité",
+  "heading.register-passkey": "Ajouter une clé d'accès pour",
 
   "error.too-many-retries": "Trop de tentatives",
   "error.too-many-requests": "Trop de demandes",
@@ -39,6 +41,7 @@
   "message.reset-password-instructions": "Un code de vérification a été envoyé à votre adresse e-mail.",
   "message.page-not-found": "Cette page est introuvable",
   "message.terms-and-conditions": "En continuant, vous acceptez nos politiques",
+  "message.register-passkey": "Connectez-vous plus rapidement la prochaine fois avec Touch ID, Face ID ou le code PIN de votre appareil.",
 
   "button.login": "Se connecter",
   "button.signup": "Créer un compte",
@@ -50,6 +53,9 @@
   "button.verify": "Vérifier",
   "button.signup.google": "Inscrivez-vous avec Google",
   "button.signin.google": "Continuer avec Google",
+  "button.signin.passkey": "Continuer avec Passkey",
+  "button.create-passkey": "Créer une clé d'accès",
+  "button.skip-for-now": "Ignorer pour le moment",
   "button.terms-of-use": "Conditions d'utilisation",
   "button.privacy-policy": "Politique de confidentialité",
 
@@ -87,5 +93,7 @@
   "link.resend-code": "Renvoyer le code",
 
   "error.resend-failed": "Impossible de renvoyer l'e-mail de vérification. Veuillez réessayer.",
-  "error.pkce-missing-warning": "Les paramètres d'autorisation PKCE (code_challenge) sont manquants. Veuillez vous connecter directement depuis votre application."
+  "error.pkce-missing-warning": "Les paramètres d'autorisation PKCE (code_challenge) sont manquants. Veuillez vous connecter directement depuis votre application.",
+  "error.passkey-failed": "La vérification de la clé d'accès a échoué. Veuillez réessayer.",
+  "error.passkey-register-failed": "Impossible d'enregistrer la clé d'accès. Veuillez réessayer."
 }

@@ -7,6 +7,7 @@
   "title.reset-password": "Reestablece tu contraseña",
   "title.verify-account": "Verifica Tu Cuenta",
   "title.verify-your-identity": "Verifica Tu Identidad",
+  "title.register-passkey": "Añadir Passkey",
 
   "heading.login": "Inicia sesión en",
   "heading.signup": "Crear una cuenta",
@@ -16,6 +17,7 @@
   "heading.reset-password": "Reestablece tu contraseña",
   "heading.verify-account": "Verifica Tu Cuenta",
   "heading.verify-your-identity": "Verifica Tu Identidad",
+  "heading.register-passkey": "Añadir Passkey para",
 
   "error.too-many-retries": "Demasiados Reintentos",
   "error.too-many-requests": "Demasiadas Peticiones",
@@ -39,6 +41,7 @@
   "message.reset-password-instructions": "Un código de verificación ha sido enviado a tu dirección de correo electrónico.",
   "message.page-not-found": "No se pudo encontrar esta página",
   "message.terms-and-conditions": "Al continuar, aceptas nuestras políticas.",
+  "message.register-passkey": "Inicia sesión más rápido la próxima vez con Touch ID, Face ID o el PIN de tu dispositivo.",
 
   "button.login": "Iniciar sesión",
   "button.signup": "Crear una cuenta",
@@ -50,6 +53,9 @@
   "button.verify": "Verificar",
   "button.signup.google": "Signup with Google",
   "button.signin.google": "Continue with Google",
+  "button.signin.passkey": "Continuar con Passkey",
+  "button.create-passkey": "Crear Passkey",
+  "button.skip-for-now": "Omitir por ahora",
   "button.terms-of-use": "Condiciones de uso",
   "button.privacy-policy": "política de privacidad",
 
@@ -87,5 +93,7 @@
   "link.resend-code": "Reenviar código",
 
   "error.resend-failed": "Error al reenviar el correo de verificación. Por favor inténtalo de nuevo.",
-  "error.pkce-missing-warning": "Faltan los parámetros de autorización PKCE (code_challenge). Inicie sesión directamente desde su aplicación."
+  "error.pkce-missing-warning": "Faltan los parámetros de autorización PKCE (code_challenge). Inicie sesión directamente desde su aplicación.",
+  "error.passkey-failed": "Error al verificar la passkey. Por favor inténtalo de nuevo.",
+  "error.passkey-register-failed": "No se pudo registrar la passkey. Por favor inténtalo de nuevo."
 }

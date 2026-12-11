@@ -9,6 +9,7 @@ const routes = {
   RESET_PASSWORD: "/reset-password",
   MFA: "/2fa",
   CONSENT: "/consent",
+  REGISTER_PASSKEY: "/register-passkey",
   NOT_FOUND: "/not-found",
 };
 
@@ -33,6 +34,8 @@ async function getRenderElement() {
       return await importRouteComponent(routes.MFA);
     case routes.CONSENT:
       return await importRouteComponent(routes.CONSENT);
+    case routes.REGISTER_PASSKEY:
+      return await importRouteComponent(routes.REGISTER_PASSKEY);
     default:
       return await importRouteComponent(routes.NOT_FOUND);
   }

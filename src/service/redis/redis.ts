@@ -30,7 +30,7 @@ class Redis {
   }
 
   isSensitiveKey(key: string) {
-    return key.includes("token:") || key.includes("code:");
+    return key.includes("token:") || key.includes("code:") || key.includes("passkey_challenge:");
   }
 
   async setEx(key: string, value: string, expires: number) {
@@ -57,6 +57,15 @@ class Redis {
     }
     log.debug("Delete from cache: %s: *****", this.isSensitiveKey(key) ? "*****" : key);
     return await this.client.del(key);
+  }
+
+  async getAndDel(key: string): Promise<string | null> {
+    if (!this.client) {
+      return null;
+    }
+    const results = await this.client.multi().get(key).del(key).exec();
+    log.debug("Get and delete from cache: %s: *****", this.isSensitiveKey(key) ? "*****" : key);
+    return (results?.[0]?.[1] as string | null) ?? null;
   }
 
   async quit() {
