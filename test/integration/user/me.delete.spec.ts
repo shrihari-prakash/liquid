@@ -52,6 +52,23 @@ describe("me.delete", () => {
       .set({ Authorization: "Bearer rick_asthley_access_token" });
     chai.expect(profileRes.status).to.eql(404);
 
+    // Hidden from GET /user/admin-api/list and POST /user/search
+    const listRes = await request
+      .execute(app)
+      .get("/user/admin-api/list")
+      .set({ Authorization: "Bearer rick_asthley_access_token" });
+    chai.expect(listRes.status).to.eql(200);
+    chai.expect(listRes.body.data.users.some((u: any) => u._id.toString() === user1._id.toString())).to.eql(false);
+    chai.expect(listRes.body.data.totalUsers).to.eql(2);
+
+    const searchRes = await request
+      .execute(app)
+      .post("/user/search")
+      .set({ Authorization: "Bearer rick_asthley_access_token" })
+      .send({ query: user1.username });
+    chai.expect(searchRes.status).to.eql(200);
+    chai.expect(searchRes.body.data.results.some((u: any) => u._id.toString() === user1._id.toString())).to.eql(false);
+
     // Hidden from user2's followers and following lists
     const followersRes = await request
       .execute(app)

@@ -1,6 +1,7 @@
 import { expect } from "chai";
 import sinon from "sinon";
 import mongoose from "mongoose";
+import bcrypt from "bcrypt";
 
 import UserModel from "../../../src/model/mongo/user.js";
 import TokenModel from "../../../src/model/mongo/token.js";
@@ -702,6 +703,99 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       await DELETE_Me(req, res);
 
       expect(res.status).to.have.been.calledWith(401);
+    });
+
+    it("should allow DELETE /user/me when require-current-password is enabled and valid currentPassword is provided", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(true);
+      sandbox.stub(Configuration, "get").callsFake((key: string) => {
+        if (key === "user.account-deletion.require-current-password") return true;
+        return false;
+      });
+      const hashedPassword = await bcrypt.hash("MySecret123!", 4);
+      sandbox.stub(UserModel, "findById").returns({
+        select: sandbox.stub().returns({
+          lean: sandbox.stub().returns({
+            exec: sandbox.stub().resolves({ _id: "507f1f77bcf86cd799439011", password: hashedPassword }),
+          }),
+        }),
+      } as any);
+      sandbox.stub(UserModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(TokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(OAuthModel as any, "revokeToken").resolves(true);
+      sandbox.stub(Redis, "del").resolves(1 as any);
+      sandbox.stub(Pusher, "publish");
+
+      const req: any = { body: { currentPassword: "MySecret123!" } };
+      const res = createMockRes();
+      await DELETE_Me(req, res);
+
+      expect(res.status).to.have.been.calledWith(200);
+    });
+
+    it("should allow DELETE /user/me without currentPassword for passwordless SSO/passkey accounts", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(true);
+      sandbox.stub(Configuration, "get").callsFake((key: string) => {
+        if (key === "user.account-deletion.require-current-password") return true;
+        return false;
+      });
+      sandbox.stub(UserModel, "findById").returns({
+        select: sandbox.stub().returns({
+          lean: sandbox.stub().returns({
+            exec: sandbox.stub().resolves({ _id: "507f1f77bcf86cd799439011" }),
+          }),
+        }),
+      } as any);
+      sandbox.stub(UserModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(TokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(OAuthModel as any, "revokeToken").resolves(true);
+      sandbox.stub(Redis, "del").resolves(1 as any);
+      sandbox.stub(Pusher, "publish");
+
+      const req: any = { body: {} };
+      const res = createMockRes();
+      await DELETE_Me(req, res);
+
+      expect(res.status).to.have.been.calledWith(200);
+    });
+
+    it("should loop across multiple batches when follow count reaches batch size", async () => {
+      const fullBatch = Array.from({ length: 1000 }, (_, i) => ({
+        _id: `f-${i}`,
+        targetId: `target-${i}`,
+        approved: true,
+      }));
+      const secondBatch = [{ _id: "f-1000", targetId: "target-1000", approved: true }];
+
+      const followFindStub = sandbox.stub(FollowModel, "find");
+      followFindStub.onCall(0).returns({
+        limit: sandbox.stub().returns({
+          lean: sandbox.stub().returns({ exec: sandbox.stub().resolves(fullBatch) }),
+        }),
+      } as any);
+      followFindStub.onCall(1).returns({
+        limit: sandbox.stub().returns({
+          lean: sandbox.stub().returns({ exec: sandbox.stub().resolves(secondBatch) }),
+        }),
+      } as any);
+      followFindStub.onCall(2).returns({
+        limit: sandbox.stub().returns({
+          lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([]) }),
+        }),
+      } as any);
+
+      const userUpdateManyStub = sandbox.stub(UserModel, "updateMany").returns({
+        setOptions: sandbox.stub().returns({ exec: sandbox.stub().resolves({}) }),
+      } as any);
+      const followDeleteStub = sandbox.stub(FollowModel, "deleteMany");
+      followDeleteStub.onCall(0).returns({ exec: sandbox.stub().resolves({ deletedCount: 1000 }) } as any);
+      followDeleteStub.onCall(1).returns({ exec: sandbox.stub().resolves({ deletedCount: 1 }) } as any);
+      sandbox.stub(DeletionCleanupJobModel, "deleteOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+
+      await cleanupFollowEdgesInBatches("507f1f77bcf86cd799439011");
+
+      expect(followFindStub).to.have.been.calledThrice; // 2 outgoing batches + 1 empty incoming
+      expect(userUpdateManyStub).to.have.been.calledTwice;
+      expect(followDeleteStub).to.have.been.calledTwice;
     });
   });
 });
