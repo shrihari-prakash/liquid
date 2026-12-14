@@ -8,6 +8,7 @@ import moment from "moment";
 
 import UserModel, { UserInterface } from "../../../model/mongo/user.js";
 import { errorMessages, statusCodes } from "../../../utils/http-status.js";
+import { AccountDeletionMessages } from "../../../enum/account-deletion.js";
 import { ErrorResponse, SuccessResponse } from "../../../utils/response.js";
 import { hasErrors } from "../../../utils/api.js";
 import { Pusher } from "../../../singleton/pusher.js";
@@ -152,7 +153,7 @@ const POST_Create = async (req: Request, res: Response): Promise<void> => {
         res.status(statusCodes.conflict).json(
           new ErrorResponse(errorMessages.accountScheduledForDeletion, {
             duplicateFields,
-            message: "This account is scheduled for deletion — log in to restore it.",
+            message: AccountDeletionMessages.SCHEDULED_FOR_DELETION,
           }),
         );
         return;

@@ -13,6 +13,7 @@ import { ScopeManager } from "../../../../singleton/scope-manager.js";
 import { Configuration } from "../../../../singleton/configuration.js";
 import { isRoleRankHigher } from "../../../../utils/role.js";
 import { Role } from "../../../../singleton/role.js";
+import { AccountDeletionMessages } from "../../../../enum/account-deletion.js";
 import { deleteUserAccount } from "./account-deletion.js";
 
 export const DELETE_UserValidator = [
@@ -46,7 +47,7 @@ const DELETE_User = async (req: Request, res: Response): Promise<void> => {
     if (!isRoleRankHigher(currentUserRole, target.role) && currentUserRole !== Role.SystemRoles.SUPER_ADMIN) {
       res.status(statusCodes.unauthorized).json(
         new ErrorResponse(errorMessages.insufficientPrivileges, {
-          message: "Your role is not ranked high enough to delete this user.",
+          message: AccountDeletionMessages.INSUFFICIENT_ROLE_RANK,
         }),
       );
       return;

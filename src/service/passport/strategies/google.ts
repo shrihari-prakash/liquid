@@ -11,6 +11,7 @@ import { Pusher } from "../../../singleton/pusher.js";
 import { PushEvent } from "../../pusher/pusher.js";
 import { PushEventList } from "../../../enum/push-events.js";
 import { GoogleLoginType } from "../../../enum/google-login-type.js";
+import { AccountDeletionMessages } from "../../../enum/account-deletion.js";
 import { sanitizeEmailAddress } from "../../../utils/email.js";
 
 class GoogleStrategy {
@@ -78,7 +79,7 @@ class GoogleStrategy {
         .lean();
       if (existingUser) {
         if (existingUser.isDeleted && type !== GoogleLoginType.LOGIN) {
-          return cb(new Error("This account is scheduled for deletion — log in to restore it."), undefined);
+          return cb(new Error(AccountDeletionMessages.SCHEDULED_FOR_DELETION), undefined);
         }
         log.info("User found from Google profile.");
         const updateFields: Record<string, any> = {

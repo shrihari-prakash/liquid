@@ -52,6 +52,7 @@ import { Redis } from "./singleton/redis.js";
 import { errorMessages, statusCodes } from "./utils/http-status.js";
 import { ErrorResponse } from "./utils/response.js";
 import { sanitizeEditableFields } from "./utils/user.js";
+import { resumePendingDeletionCleanups } from "./service/api/user/shared/account-deletion.js";
 import { StaticRoutes } from "./enum/static-routes.js";
 import { Passport } from "./singleton/passport.js";
 import { CORS } from "./singleton/cors.js";
@@ -219,6 +220,14 @@ sanitizeEditableFields();
 
 const bootstrapService = new Bootstrap();
 bootstrapService.configure();
+
+if (process.env.NODE_ENV !== "test") {
+  setImmediate(() => {
+    resumePendingDeletionCleanups().catch((err) => {
+      log.error("Failed to resume pending deletion cleanups on startup: %o", err);
+    });
+  });
+}
 
 export default app;
 

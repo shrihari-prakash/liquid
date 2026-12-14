@@ -17,6 +17,7 @@ import BlockModel from "../../../../model/mongo/block.js";
 import LoginHistoryModel from "../../../../model/mongo/login-history.js";
 import InviteCodeModel from "../../../../model/mongo/invite-code.js";
 import CreditTransactionModel from "../../../../model/mongo/credit-transaction.js";
+import DeletionCleanupJobModel from "../../../../model/mongo/deletion-cleanup-job.js";
 import OAuthModel from "../../../../model/oauth/oauth.js";
 import { flushUserInfoFromRedis } from "../../../../model/oauth/cache.js";
 import { Configuration } from "../../../../singleton/configuration.js";
@@ -26,6 +27,7 @@ import { S3 } from "../../../../singleton/s3.js";
 import { Pusher } from "../../../../singleton/pusher.js";
 import { PushEvent } from "../../../pusher/pusher.js";
 import { PushEventList } from "../../../../enum/push-events.js";
+import { AccountDeletionConstants } from "../../../../enum/account-deletion.js";
 
 const buildUserObjectIdFilters = (userId: string) => {
   const filters: any[] = [{ "user._id": userId }];
@@ -33,6 +35,55 @@ const buildUserObjectIdFilters = (userId: string) => {
     filters.push({ "user._id": new mongo.ObjectId(userId) });
   }
   return filters;
+};
+
+const cleanupFollowDirection = async (
+  filterField: "sourceId" | "targetId",
+  peerField: "targetId" | "sourceId",
+  counterField: "followerCount" | "followingCount",
+  userId: string,
+): Promise<void> => {
+  while (true) {
+    const batch = await FollowModel.find({ [filterField]: userId }, `_id ${peerField} approved`)
+      .limit(AccountDeletionConstants.FOLLOW_CLEANUP_BATCH_SIZE)
+      .lean()
+      .exec();
+    if (batch.length === 0) break;
+
+    const approvedPeerIds = batch.filter((f: any) => f.approved).map((f: any) => f[peerField]);
+    if (approvedPeerIds.length > 0) {
+      await UserModel.updateMany(
+        { _id: { $in: approvedPeerIds }, [counterField]: { $gt: 0 } },
+        { $inc: { [counterField]: -1 } },
+      )
+        .setOptions({ includeDeleted: true })
+        .exec();
+    }
+
+    const deleteResult = await FollowModel.deleteMany({ _id: { $in: batch.map((f: any) => f._id) } }).exec();
+    if (!deleteResult?.deletedCount || batch.length < AccountDeletionConstants.FOLLOW_CLEANUP_BATCH_SIZE) {
+      break;
+    }
+    await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+};
+
+export const cleanupFollowEdgesInBatches = async (userId: string): Promise<void> => {
+  await cleanupFollowDirection("sourceId", "targetId", "followerCount", userId);
+  await cleanupFollowDirection("targetId", "sourceId", "followingCount", userId);
+  await DeletionCleanupJobModel.deleteOne({ userId }).exec();
+};
+
+export const resumePendingDeletionCleanups = async (): Promise<number> => {
+  const pendingJobs = await DeletionCleanupJobModel.find({}, "userId").lean().exec();
+  for (const job of pendingJobs) {
+    try {
+      await cleanupFollowEdgesInBatches(job.userId.toString());
+    } catch (err) {
+      log.error("Failed to resume follow cleanup for deleted user %s: %o", job.userId, err);
+    }
+  }
+  return pendingJobs.length;
 };
 
 export const permanentlyDeleteUserRecords = async (userId: string, profilePicturePath?: string | null) => {
@@ -52,43 +103,29 @@ export const permanentlyDeleteUserRecords = async (userId: string, profilePictur
     await PasskeyChallengeModel.deleteMany({ userId }, sessionOptions).exec();
     await VerificationCodeModel.deleteMany({ belongsTo: userId }, sessionOptions).exec();
     await SSOTokenModel.deleteMany({ userId }, sessionOptions).exec();
-
-    const approvedFollowing = await FollowModel.find({ sourceId: userId, approved: true }, "targetId", sessionOptions)
-      .lean()
-      .exec();
-    if (approvedFollowing.length > 0) {
-      await UserModel.updateMany(
-        { _id: { $in: approvedFollowing.map((f: any) => f.targetId) }, followerCount: { $gt: 0 } },
-        { $inc: { followerCount: -1 } },
-        sessionOptions,
-      )
-        .setOptions({ includeDeleted: true })
-        .exec();
-    }
-
-    const approvedFollowers = await FollowModel.find({ targetId: userId, approved: true }, "sourceId", sessionOptions)
-      .lean()
-      .exec();
-    if (approvedFollowers.length > 0) {
-      await UserModel.updateMany(
-        { _id: { $in: approvedFollowers.map((f: any) => f.sourceId) }, followingCount: { $gt: 0 } },
-        { $inc: { followingCount: -1 } },
-        sessionOptions,
-      )
-        .setOptions({ includeDeleted: true })
-        .exec();
-    }
-
-    await FollowModel.deleteMany({ $or: [{ sourceId: userId }, { targetId: userId }] }, sessionOptions).exec();
     await BlockModel.deleteMany({ $or: [{ sourceId: userId }, { targetId: userId }] }, sessionOptions).exec();
     await LoginHistoryModel.deleteMany({ targetId: userId }, sessionOptions).exec();
     await InviteCodeModel.deleteMany({ sourceId: userId }, sessionOptions).exec();
     await CreditTransactionModel.deleteMany({ targetId: userId }, sessionOptions).exec();
+    await DeletionCleanupJobModel.updateOne(
+      { userId },
+      { $setOnInsert: { userId } },
+      { ...sessionOptions, upsert: true },
+    ).exec();
 
     await MongoDB.commitTransaction(session);
   } catch (err) {
     await MongoDB.abortTransaction(session);
     throw err;
+  }
+
+  // Offload potentially large follow graph cleanup + counter decrements outside the transaction/request.
+  if (process.env.NODE_ENV !== "test") {
+    setImmediate(() => {
+      cleanupFollowEdgesInBatches(userId).catch((err) => {
+        log.error("Async follow cleanup failed for deleted user %s: %o", userId, err);
+      });
+    });
   }
 
   if (profilePicturePath && Configuration.get("privilege.can-use-cloud-storage")) {

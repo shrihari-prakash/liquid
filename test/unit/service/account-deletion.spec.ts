@@ -14,6 +14,7 @@ import BlockModel from "../../../src/model/mongo/block.js";
 import LoginHistoryModel from "../../../src/model/mongo/login-history.js";
 import InviteCodeModel from "../../../src/model/mongo/invite-code.js";
 import CreditTransactionModel from "../../../src/model/mongo/credit-transaction.js";
+import DeletionCleanupJobModel from "../../../src/model/mongo/deletion-cleanup-job.js";
 import OAuthModel from "../../../src/model/oauth/oauth.js";
 import { Configuration } from "../../../src/singleton/configuration.js";
 import { MongoDB } from "../../../src/singleton/mongo-db.js";
@@ -24,7 +25,11 @@ import { Pusher } from "../../../src/singleton/pusher.js";
 import { Role } from "../../../src/singleton/role.js";
 import DELETE_Me from "../../../src/service/api/user/me.delete.js";
 import DELETE_User, { DELETE_UserPermanent } from "../../../src/service/api/user/shared/delete.delete.js";
-import { permanentlyDeleteUserRecords } from "../../../src/service/api/user/shared/account-deletion.js";
+import {
+  cleanupFollowEdgesInBatches,
+  permanentlyDeleteUserRecords,
+  resumePendingDeletionCleanups,
+} from "../../../src/service/api/user/shared/account-deletion.js";
 import { restoreDeletedAccount } from "../../../src/service/api/user/shared/auth.js";
 import { useFollowersQuery } from "../../../src/query/followers.js";
 import { useFollowingQuery } from "../../../src/query/following.js";
@@ -181,10 +186,6 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
         .stub(VerificationCodeModel, "deleteMany")
         .returns({ exec: sandbox.stub().resolves({}) } as any);
       const ssoDeleteStub = sandbox.stub(SSOTokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      const followFindStub = sandbox
-        .stub(FollowModel, "find")
-        .returns({ lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([]) }) } as any);
-      const followDeleteStub = sandbox.stub(FollowModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       const blockDeleteStub = sandbox.stub(BlockModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       const loginHistoryDeleteStub = sandbox
         .stub(LoginHistoryModel, "deleteMany")
@@ -194,6 +195,9 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
         .returns({ exec: sandbox.stub().resolves({}) } as any);
       const creditDeleteStub = sandbox
         .stub(CreditTransactionModel, "deleteMany")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
+      const cleanupJobStub = sandbox
+        .stub(DeletionCleanupJobModel, "updateOne")
         .returns({ exec: sandbox.stub().resolves({}) } as any);
 
       sandbox.stub(OAuthModel as any, "revokeToken").resolves(true);
@@ -218,12 +222,11 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       expect(challengeDeleteStub).to.have.been.calledOnce;
       expect(verificationDeleteStub).to.have.been.calledOnce;
       expect(ssoDeleteStub).to.have.been.calledOnce;
-      expect(followFindStub).to.have.been.calledTwice;
-      expect(followDeleteStub).to.have.been.calledOnce;
       expect(blockDeleteStub).to.have.been.calledOnce;
       expect(loginHistoryDeleteStub).to.have.been.calledOnce;
       expect(inviteDeleteStub).to.have.been.calledOnce;
       expect(creditDeleteStub).to.have.been.calledOnce;
+      expect(cleanupJobStub).to.have.been.calledOnce;
       expect(res.status).to.have.been.calledWith(200);
       expect(res.json.firstCall.args[0].data).to.deep.equal({ permanent: true });
     });
@@ -426,6 +429,7 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       sandbox.stub(LoginHistoryModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(InviteCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(CreditTransactionModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(DeletionCleanupJobModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(Redis, "del").resolves(1 as any);
       sandbox.stub(Pusher, "publish");
 
@@ -470,6 +474,7 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       sandbox.stub(LoginHistoryModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(InviteCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(CreditTransactionModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(DeletionCleanupJobModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(Redis, "del").resolves(1 as any);
       sandbox.stub(Pusher, "publish");
 
@@ -588,44 +593,94 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
   });
 
   describe("Follow counter decrements and password confirmation", () => {
-    it("should decrement followerCount and followingCount on approved follows during permanent delete", async () => {
-      sandbox.stub(Configuration, "get").returns(false);
-      sandbox.stub(MongoDB, "startSession").resolves("sess-tx-follow");
-      sandbox.stub(MongoDB, "startTransaction");
-      sandbox.stub(MongoDB, "getSessionOptions").returns({ session: "sess-tx-follow" } as any);
-      sandbox.stub(MongoDB, "commitTransaction").resolves();
-
-      sandbox.stub(UserModel, "deleteOne").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(TokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(AuthorizationCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(PasskeyModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(PasskeyChallengeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(VerificationCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(SSOTokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-
+    it("should decrement followerCount and followingCount in batches via cleanupFollowEdgesInBatches", async () => {
       const followFindStub = sandbox.stub(FollowModel, "find");
-      followFindStub.onFirstCall().returns({
-        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([{ targetId: "target-1" }]) }),
+      followFindStub.onCall(0).returns({
+        limit: sandbox.stub().returns({
+          lean: sandbox.stub().returns({
+            exec: sandbox.stub().resolves([
+              { _id: "f1", targetId: "target-1", approved: true },
+              { _id: "f2", targetId: "target-2", approved: false },
+            ]),
+          }),
+        }),
       } as any);
-      followFindStub.onSecondCall().returns({
-        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([{ sourceId: "follower-1" }]) }),
+      followFindStub.onCall(1).returns({
+        limit: sandbox.stub().returns({
+          lean: sandbox.stub().returns({
+            exec: sandbox.stub().resolves([{ _id: "f3", sourceId: "follower-1", approved: true }]),
+          }),
+        }),
       } as any);
 
       const userUpdateManyStub = sandbox.stub(UserModel, "updateMany").returns({
         setOptions: sandbox.stub().returns({ exec: sandbox.stub().resolves({}) }),
       } as any);
+      const followDeleteStub = sandbox
+        .stub(FollowModel, "deleteMany")
+        .returns({ exec: sandbox.stub().resolves({ deletedCount: 2 }) } as any);
+      const cleanupJobDeleteStub = sandbox
+        .stub(DeletionCleanupJobModel, "deleteOne")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
 
-      sandbox.stub(FollowModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(BlockModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(LoginHistoryModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(InviteCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
-      sandbox.stub(CreditTransactionModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      await cleanupFollowEdgesInBatches("507f1f77bcf86cd799439011");
 
-      await permanentlyDeleteUserRecords("507f1f77bcf86cd799439011");
+      expect(cleanupJobDeleteStub).to.have.been.calledWith({ userId: "507f1f77bcf86cd799439011" });
 
+      expect(followFindStub).to.have.been.calledTwice;
       expect(userUpdateManyStub).to.have.been.calledTwice;
+      expect(userUpdateManyStub.firstCall.args[0]).to.deep.equal({
+        _id: { $in: ["target-1"] },
+        followerCount: { $gt: 0 },
+      });
       expect(userUpdateManyStub.firstCall.args[1]).to.deep.equal({ $inc: { followerCount: -1 } });
+      expect(userUpdateManyStub.secondCall.args[0]).to.deep.equal({
+        _id: { $in: ["follower-1"] },
+        followingCount: { $gt: 0 },
+      });
       expect(userUpdateManyStub.secondCall.args[1]).to.deep.equal({ $inc: { followingCount: -1 } });
+      expect(followDeleteStub).to.have.been.calledTwice;
+      expect(followDeleteStub.firstCall.args[0]).to.deep.equal({ _id: { $in: ["f1", "f2"] } });
+      expect(followDeleteStub.secondCall.args[0]).to.deep.equal({ _id: { $in: ["f3"] } });
+    });
+
+    it("should stop loop safely if FollowModel.deleteMany deletes 0 records", async () => {
+      const followFindStub = sandbox.stub(FollowModel, "find").returns({
+        limit: sandbox.stub().returns({
+          lean: sandbox.stub().returns({
+            exec: sandbox.stub().resolves([{ _id: "f1", targetId: "target-1", approved: false }]),
+          }),
+        }),
+      } as any);
+      sandbox.stub(FollowModel, "deleteMany").returns({
+        exec: sandbox.stub().resolves({ deletedCount: 0 }),
+      } as any);
+      sandbox.stub(DeletionCleanupJobModel, "deleteOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+
+      await cleanupFollowEdgesInBatches("507f1f77bcf86cd799439011");
+
+      expect(followFindStub).to.have.been.calledTwice; // once for sourceId, once for targetId
+    });
+
+    it("should resume pending deletion cleanup jobs on startup", async () => {
+      sandbox.stub(DeletionCleanupJobModel, "find").returns({
+        lean: sandbox.stub().returns({
+          exec: sandbox.stub().resolves([{ userId: "507f1f77bcf86cd799439077" }]),
+        }),
+      } as any);
+      sandbox.stub(FollowModel, "find").returns({
+        limit: sandbox.stub().returns({
+          lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([]) }),
+        }),
+      } as any);
+      const jobDeleteStub = sandbox
+        .stub(DeletionCleanupJobModel, "deleteOne")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
+
+      const resumedCount = await resumePendingDeletionCleanups();
+
+      expect(resumedCount).to.equal(1);
+      expect(jobDeleteStub).to.have.been.calledWith({ userId: "507f1f77bcf86cd799439077" });
     });
 
     it("should reject DELETE /user/me with 401 when require-current-password is enabled and password is missing", async () => {
