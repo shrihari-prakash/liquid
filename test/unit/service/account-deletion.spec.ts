@@ -23,12 +23,16 @@ import { S3 } from "../../../src/singleton/s3.js";
 import { Pusher } from "../../../src/singleton/pusher.js";
 import { Role } from "../../../src/singleton/role.js";
 import DELETE_Me from "../../../src/service/api/user/me.delete.js";
-import DELETE_User from "../../../src/service/api/user/shared/delete.delete.js";
+import DELETE_User, { DELETE_UserPermanent } from "../../../src/service/api/user/shared/delete.delete.js";
+import { permanentlyDeleteUserRecords } from "../../../src/service/api/user/shared/account-deletion.js";
 import { restoreDeletedAccount } from "../../../src/service/api/user/shared/auth.js";
 import { useFollowersQuery } from "../../../src/query/followers.js";
 import { useFollowingQuery } from "../../../src/query/following.js";
 import GET_FollowRequests from "../../../src/service/api/user/follow-requests.get.js";
+import GET_Followers from "../../../src/service/api/user/followers.get.js";
+import GET_Following from "../../../src/service/api/user/following.get.js";
 import POST_Create from "../../../src/service/api/user/create.post.js";
+import POST_Do2FA from "../../../src/service/api/user/do-2fa.post.js";
 
 describe("Account Deletion & Soft-Delete Middleware", () => {
   let sandbox: sinon.SinonSandbox;
@@ -428,6 +432,148 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       expect(userDeleteStub).to.have.been.calledOnce;
       expect(res.status).to.have.been.calledWith(200);
       expect(res.json.firstCall.args[0].data).to.deep.equal({ permanent: true });
+    });
+
+    it("should permanently delete target user via DELETE_UserPermanent without permanent flag in body", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSharedSession").returns(true);
+      sandbox.stub(Configuration, "get").callsFake(() => false);
+      sandbox.stub(Role, "getRoleRank").callsFake((role: string) => (role === "internal_client" ? 2 : 100));
+      const setOptionsStub = sinon.stub().returns({
+        lean: sinon.stub().returns({
+          exec: sinon.stub().resolves({ _id: "507f1f77bcf86cd799439012", role: "user" }),
+        }),
+      });
+      sandbox.stub(UserModel, "findOne").returns({ setOptions: setOptionsStub } as any);
+      sandbox.stub(MongoDB, "startSession").resolves("sess-tx-perm");
+      sandbox.stub(MongoDB, "startTransaction");
+      sandbox.stub(MongoDB, "getSessionOptions").returns({ session: "sess-tx-perm" } as any);
+      const commitStub = sandbox.stub(MongoDB, "commitTransaction").resolves();
+      const userDeleteStub = sandbox.stub(UserModel, "deleteOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(TokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(AuthorizationCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(PasskeyModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(PasskeyChallengeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(VerificationCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(SSOTokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(FollowModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(BlockModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(LoginHistoryModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(InviteCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(CreditTransactionModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(Redis, "del").resolves(1 as any);
+      sandbox.stub(Pusher, "publish");
+
+      const req: any = { body: { target: "507f1f77bcf86cd799439012" } };
+      const res = createMockRes();
+      res.locals.user = { role: "internal_client" };
+
+      await DELETE_UserPermanent(req, res);
+
+      expect(commitStub).to.have.been.calledWith("sess-tx-perm");
+      expect(userDeleteStub).to.have.been.calledOnce;
+      expect(res.status).to.have.been.calledWith(200);
+      expect(res.json.firstCall.args[0].data).to.deep.equal({ permanent: true });
+    });
+  });
+
+  describe("Transaction rollback on permanent delete failure", () => {
+    it("should abort transaction and skip S3 delete when a MongoDB delete fails", async () => {
+      sandbox.stub(Configuration, "get").callsFake((key: string) => {
+        if (key === "privilege.can-use-cloud-storage") return true;
+        return false;
+      });
+      sandbox.stub(MongoDB, "startSession").resolves("sess-tx-fail");
+      sandbox.stub(MongoDB, "startTransaction");
+      sandbox.stub(MongoDB, "getSessionOptions").returns({ session: "sess-tx-fail" } as any);
+      const commitStub = sandbox.stub(MongoDB, "commitTransaction").resolves();
+      const abortStub = sandbox.stub(MongoDB, "abortTransaction").resolves();
+      const s3DeleteStub = sandbox.stub(S3, "delete").resolves();
+
+      sandbox.stub(UserModel, "deleteOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox
+        .stub(TokenModel, "deleteMany")
+        .returns({ exec: sandbox.stub().rejects(new Error("Simulated DB failure")) } as any);
+
+      let caughtError: any;
+      try {
+        await permanentlyDeleteUserRecords("507f1f77bcf86cd799439011", "profile-pictures/user.png");
+      } catch (err) {
+        caughtError = err;
+      }
+
+      expect(caughtError).to.be.an("error");
+      expect(abortStub).to.have.been.calledWith("sess-tx-fail");
+      expect(commitStub).to.not.have.been.called;
+      expect(s3DeleteStub).to.not.have.been.called;
+    });
+  });
+
+  describe("Deleted user 404 guards on :userId followers/following", () => {
+    it("should return 404 on GET_Followers when target user does not exist or is deleted", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(true);
+      sandbox.stub(UserModel, "findOne").returns({
+        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves(null) }),
+      } as any);
+
+      const req: any = { params: { userId: "507f1f77bcf86cd799439099" }, query: {} };
+      const res = createMockRes();
+      await GET_Followers(req, res);
+
+      expect(res.status).to.have.been.calledWith(404);
+    });
+
+    it("should return 404 on GET_Following when target user does not exist or is deleted", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(true);
+      sandbox.stub(UserModel, "findOne").returns({
+        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves(null) }),
+      } as any);
+
+      const req: any = { params: { userId: "507f1f77bcf86cd799439099" }, query: {} };
+      const res = createMockRes();
+      await GET_Following(req, res);
+
+      expect(res.status).to.have.been.calledWith(404);
+    });
+  });
+
+  describe("2FA login restoration", () => {
+    it("should restore a soft-deleted user when 2FA verification succeeds", async () => {
+      sandbox.stub(Configuration, "get").callsFake(() => false);
+      sandbox.stub(VerificationCodeModel, "findOne").returns({
+        exec: sandbox.stub().resolves({
+          belongsTo: "507f1f77bcf86cd799439011",
+          code: "123456",
+          type: "login",
+          sessionHash: "hash-123",
+        }),
+      } as any);
+      sandbox.stub(VerificationCodeModel, "deleteOne").resolves({} as any);
+
+      const softDeletedUser = { _id: "507f1f77bcf86cd799439011", isDeleted: true, deletedDate: new Date() };
+      const setOptionsStub = sinon.stub().returns({
+        exec: sinon.stub().resolves(softDeletedUser),
+      });
+      sandbox.stub(UserModel, "findOne").returns({ setOptions: setOptionsStub } as any);
+      const updateStub = sandbox.stub(UserModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(Redis, "del").resolves(1 as any);
+
+      const req: any = {
+        body: { target: "507f1f77bcf86cd799439011", code: "123456", sessionHash: "hash-123" },
+        session: {
+          loginMeta: { targetId: "507f1f77bcf86cd799439011" },
+          save: sinon.stub().callsFake((cb: (err?: any) => void) => cb()),
+        },
+      };
+      const res = createMockRes();
+
+      await POST_Do2FA(req, res);
+
+      expect(setOptionsStub).to.have.been.calledWith({ includeDeleted: true });
+      expect(updateStub).to.have.been.calledWith(
+        { _id: "507f1f77bcf86cd799439011" },
+        { $set: { isDeleted: false, deletedDate: null } },
+      );
+      expect(res.status).to.have.been.calledWith(200);
     });
   });
 });

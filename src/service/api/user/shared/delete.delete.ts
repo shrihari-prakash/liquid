@@ -20,6 +20,10 @@ export const DELETE_UserValidator = [
   body("permanent").optional().isBoolean(),
 ];
 
+export const DELETE_UserPermanentValidator = [
+  body("target").exists().isString().isLength({ max: 64 }).custom(isValidObjectId),
+];
+
 const DELETE_User = async (req: Request, res: Response): Promise<void> => {
   try {
     if (!ScopeManager.isScopeAllowedForSharedSession("<ENTITY>:profile:write", res)) {
@@ -59,6 +63,11 @@ const DELETE_User = async (req: Request, res: Response): Promise<void> => {
     log.error(err);
     res.status(statusCodes.internalError).json(new ErrorResponse(errorMessages.internalError));
   }
+};
+
+export const DELETE_UserPermanent = async (req: Request, res: Response): Promise<void> => {
+  req.body = { ...req.body, permanent: true };
+  return DELETE_User(req, res);
 };
 
 export default DELETE_User;

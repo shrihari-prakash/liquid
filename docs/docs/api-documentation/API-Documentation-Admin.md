@@ -969,6 +969,52 @@ Requires delegated authentication.
 
 <details>
 <summary>
+### Permanently Delete User Account
+<br/>
+Immediately and permanently deletes a target user's account and all associated records in a transaction, regardless of `user.account-deletion.permanent-delete`. Enforces role hierarchy.
+</summary>
+
+#### Authentication
+
+Requires delegated authentication.
+
+#### Scope
+
+`admin:profile:write`
+
+#### URL
+
+**DELETE /user/admin-api/permanent-delete**
+
+#### Body Parameters
+
+| Parameter | Type   | Required | Description                    |
+| --------- | ------ | -------- | ------------------------------ |
+| target    | string | Yes      | ObjectId of the user to delete |
+
+#### Request Sample
+
+```json
+{
+  "target": "507f1f77bcf86cd799439011"
+}
+```
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "permanent": true
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>
 ### Update User Custom Data
 <br/>
 Updates a user's custom data.
