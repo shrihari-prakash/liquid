@@ -28,6 +28,10 @@ const GET_Following = async (req: Request, res: Response): Promise<void> => {
       const user = (await UserModel.findOne({ _id: targetId }, UserProjection)
         .lean()
         .exec()) as unknown as UserInterface;
+      if (!user) {
+        res.status(statusCodes.notFound).json(new ErrorResponse(errorMessages.notFound));
+        return;
+      }
       // The first two parameters reversed because we need to find if the target has blocked the source.
       const isBlocked = await getBlockStatus(targetId as string, loggedInUserId, res, true);
       if (isBlocked) return;

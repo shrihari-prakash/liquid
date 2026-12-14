@@ -15,6 +15,7 @@ import { Configuration } from "../../../singleton/configuration.js";
 import LoginHistoryModel, { LoginHistoryInterface } from "../../../model/mongo/login-history.js";
 import PasskeyModel from "../../../model/mongo/passkey.js";
 import { LoginFailure } from "../../../enum/login-failure.js";
+import { restoreDeletedAccount } from "./shared/auth.js";
 
 export const POST_Do2FAValidator = [
   body("target").exists().isString().isLength({ max: 64 }).custom(isValidObjectId),
@@ -40,7 +41,10 @@ const POST_Do2FA = async (req: Request, res: Response): Promise<void> => {
       return;
     }
     await VerificationCodeModel.deleteOne({ code });
-    const user = (await UserModel.findOne({ _id: target }).exec()) as unknown as UserInterface;
+    const user = (await UserModel.findOne({ _id: target })
+      .setOptions({ includeDeleted: true })
+      .exec()) as unknown as UserInterface;
+    await restoreDeletedAccount(user);
     req.session.user = user;
     req.session.loggedInAt = new Date().toISOString();
     if (Configuration.get("user.login.record-successful-attempts")) {

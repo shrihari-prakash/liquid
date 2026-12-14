@@ -27,7 +27,7 @@ const GET_List = async (req: Request, res: Response): Promise<void> => {
       .lean()
       .exec()) as unknown as UserInterface[];
     await hydrateUserProfile(users);
-    const totalUsers = await UserModel.estimatedDocumentCount();
+    const totalUsers = await UserModel.countDocuments();
     res.status(statusCodes.success).json(new SuccessResponse({ users, totalUsers }));
   } catch (err) {
     log.error(err);

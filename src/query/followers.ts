@@ -11,7 +11,10 @@ export const useFollowersQuery: any = (userId: string, limit: number, requesterI
         from: "users",
         let: { sourceId: "$sourceId" },
         as: "source",
-        pipeline: [{ $match: { $expr: { $eq: ["$$sourceId", "$_id"] } } }, { $project: UserProjection }],
+        pipeline: [
+          { $match: { $expr: { $and: [{ $eq: ["$$sourceId", "$_id"] }, { $ne: ["$isDeleted", true] }] } } },
+          { $project: UserProjection },
+        ],
       },
     },
     { $unwind: "$source" },

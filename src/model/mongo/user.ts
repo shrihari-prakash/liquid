@@ -852,9 +852,25 @@ log.debug("User Admin Projection: %o", UserAdminProjection);
 log.debug("User Client Projection: %o", UserClientProjection);
 
 const schemaInstance = new mongoose.Schema(userSchema, {
-    timestamps: true,
-  }),
-  UserModel = mongoose.model("user", schemaInstance);
+  timestamps: true,
+});
+
+const excludeDeletedUsers = function (
+  this: mongoose.Query<any, any>,
+  next: mongoose.CallbackWithoutResultAndOptionalError,
+) {
+  const options = this.getOptions() as { includeDeleted?: boolean };
+  const filter = this.getFilter();
+  if (!options.includeDeleted && filter.isDeleted === undefined) {
+    this.where({ isDeleted: { $ne: true } });
+  }
+  next();
+};
+
+schemaInstance.pre(/^find/, excludeDeletedUsers);
+schemaInstance.pre("countDocuments", excludeDeletedUsers);
+
+const UserModel = mongoose.model("user", schemaInstance);
 
 export default UserModel;
 

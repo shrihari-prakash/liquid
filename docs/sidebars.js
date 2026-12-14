@@ -52,6 +52,7 @@ const sidebars = {
         "features/Invite-Only-Mode",
         "features/Profile-Pictures",
         "features/Google-SSO",
+        "features/Account-Deletion",
       ],
     },
     {

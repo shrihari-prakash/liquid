@@ -14,7 +14,7 @@ import { Configuration } from "../../../singleton/configuration.js";
 import LoginHistoryModel, { LoginHistoryInterface } from "../../../model/mongo/login-history.js";
 import { isEmail2FA } from "../../../utils/2fa.js";
 import { LoginFailure } from "../../../enum/login-failure.js";
-import { checkPassword } from "./shared/auth.js";
+import { checkPassword, restoreDeletedAccount } from "./shared/auth.js";
 import { completeSessionLogin, initiateEmail2FA } from "./shared/session-login.js";
 
 const userValidator = new UserValidator(body);
@@ -42,7 +42,9 @@ const POST_Login = async (req: Request, res: Response): Promise<void> => {
       query.username = username.toLowerCase();
     }
     log.debug("Login query %o", query);
-    const user = (await UserModel.findOne(query, select).exec()) as unknown as UserInterface;
+    const user = (await UserModel.findOne(query, select)
+      .setOptions({ includeDeleted: true })
+      .exec()) as unknown as UserInterface;
     if (!user || !user.password) {
       res.status(statusCodes.unauthorized).json(new ErrorResponse(errorMessages.unauthorized));
       return;
@@ -72,6 +74,7 @@ const POST_Login = async (req: Request, res: Response): Promise<void> => {
     if (isEmail2FA(user)) {
       await initiateEmail2FA(req, res, user, loginMeta);
     } else {
+      await restoreDeletedAccount(user);
       await completeSessionLogin(req, res, user, "password");
     }
   } catch (err) {

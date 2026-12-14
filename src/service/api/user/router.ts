@@ -36,6 +36,7 @@ import GET_LogoutAll from "./logout-all.get.js";
 import GET_LoginHistory from "./login-history.get.js";
 import PATCH_FollowRequest, { PATCH_FollowRequestValidator } from "./follow-request.patch.js";
 import PATCH_Me, { PATCH_MeValidator } from "./me.patch.js";
+import DELETE_Me from "./me.delete.js";
 import PATCH_ProfilePicture from "./profile-picture.patch.js";
 import DELETE_FollowEntry, { DELETE_FollowEntryValidator } from "./follow-entry.delete.js";
 import DELETE_ProfilePicture from "./profile-picture.delete.js";
@@ -108,6 +109,9 @@ if (Configuration.get("passkey.enabled")) {
 // User info
 UserRouter.get("/me", ...DelegatedAuthFlow, GET_Me);
 UserRouter.patch("/me", ...DelegatedAuthFlow, PATCH_MeValidator, PATCH_Me);
+if (Configuration.get("privilege.can-delete-account")) {
+  UserRouter.delete("/me", ...DelegatedAuthFlow, DELETE_Me);
+}
 UserRouter.get("/:userId", ...DelegatedAuthFlow, GET_UserId);
 UserRouter.get("/info/:userId", ...DelegatedAuthFlow, GET_UserId);
 

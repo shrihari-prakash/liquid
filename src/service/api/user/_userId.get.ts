@@ -32,6 +32,10 @@ const GET_UserId = async (req: Request, res: Response): Promise<void> => {
     const isBlocked = await getBlockStatus(targetId as string, sourceId, res);
     if (isBlocked) return;
     let user = (await UserModel.findOne({ _id: targetId }, UserProjection).exec()) as unknown as UserInterface;
+    if (!user) {
+      res.status(statusCodes.notFound).json(new ErrorResponse(errorMessages.notFound));
+      return;
+    }
     const followResults = await isFollowing({ sourceId, targets: [user] });
     if (user.isPrivate && !followResults.results[0]) {
       user = stripSensitiveFieldsForNonFollowerGet(user);

@@ -1,0 +1,312 @@
+import { expect } from "chai";
+import sinon from "sinon";
+import mongoose from "mongoose";
+
+import UserModel from "../../../src/model/mongo/user.js";
+import TokenModel from "../../../src/model/mongo/token.js";
+import AuthorizationCodeModel from "../../../src/model/mongo/authorization-code.js";
+import PasskeyModel from "../../../src/model/mongo/passkey.js";
+import PasskeyChallengeModel from "../../../src/model/mongo/passkey-challenge.js";
+import VerificationCodeModel from "../../../src/model/mongo/verification-code.js";
+import SSOTokenModel from "../../../src/model/mongo/sso-token.js";
+import FollowModel from "../../../src/model/mongo/follow.js";
+import BlockModel from "../../../src/model/mongo/block.js";
+import LoginHistoryModel from "../../../src/model/mongo/login-history.js";
+import InviteCodeModel from "../../../src/model/mongo/invite-code.js";
+import CreditTransactionModel from "../../../src/model/mongo/credit-transaction.js";
+import OAuthModel from "../../../src/model/oauth/oauth.js";
+import { Configuration } from "../../../src/singleton/configuration.js";
+import { ScopeManager } from "../../../src/singleton/scope-manager.js";
+import { Redis } from "../../../src/singleton/redis.js";
+import { S3 } from "../../../src/singleton/s3.js";
+import { Pusher } from "../../../src/singleton/pusher.js";
+import DELETE_Me from "../../../src/service/api/user/me.delete.js";
+import { restoreDeletedAccount } from "../../../src/service/api/user/shared/auth.js";
+import { useFollowersQuery } from "../../../src/query/followers.js";
+import { useFollowingQuery } from "../../../src/query/following.js";
+import GET_FollowRequests from "../../../src/service/api/user/follow-requests.get.js";
+import POST_Create from "../../../src/service/api/user/create.post.js";
+
+describe("Account Deletion & Soft-Delete Middleware", () => {
+  let sandbox: sinon.SinonSandbox;
+
+  beforeEach(() => {
+    sandbox = sinon.createSandbox();
+  });
+
+  afterEach(() => {
+    sandbox.restore();
+  });
+
+  function createMockRes(user: any = { _id: "507f1f77bcf86cd799439011", username: "alice" }) {
+    const res: any = {
+      locals: {
+        oauth: {
+          token: {
+            accessToken: "access-123",
+            refreshToken: "refresh-123",
+            user,
+          },
+        },
+      },
+      status: sinon.stub(),
+      json: sinon.stub(),
+    };
+    res.status.returns(res);
+    res.json.returns(res);
+    return res;
+  }
+
+  describe("UserModel central soft-delete query middleware", () => {
+    it("should exclude isDeleted users by default on find queries", async () => {
+      const findStub = sandbox.stub(mongoose.Query.prototype as any, "_find").resolves([]);
+      await UserModel.find({ role: "user" }).exec();
+      const queryInstance = findStub.thisValues[0] as mongoose.Query<any, any>;
+      expect(queryInstance.getFilter()).to.deep.equal({
+        role: "user",
+        isDeleted: { $ne: true },
+      });
+    });
+
+    it("should exclude isDeleted users by default on countDocuments queries", async () => {
+      const countStub = sandbox.stub(mongoose.Query.prototype as any, "_countDocuments").resolves(0);
+      await UserModel.countDocuments({}).exec();
+      const queryInstance = countStub.thisValues[0] as mongoose.Query<any, any>;
+      expect(queryInstance.getFilter()).to.deep.equal({
+        isDeleted: { $ne: true },
+      });
+    });
+
+    it("should allow opting out with includeDeleted: true", async () => {
+      const findOneStub = sandbox.stub(mongoose.Query.prototype as any, "_findOne").resolves(null);
+      await UserModel.findOne({ email: "alice@example.com" }).setOptions({ includeDeleted: true }).exec();
+      const queryInstance = findOneStub.thisValues[0] as mongoose.Query<any, any>;
+      expect(queryInstance.getFilter()).to.deep.equal({
+        email: "alice@example.com",
+      });
+    });
+
+    it("should not override an explicit isDeleted filter", async () => {
+      const findStub = sandbox.stub(mongoose.Query.prototype as any, "_find").resolves([]);
+      await UserModel.find({ isDeleted: true }).exec();
+      const queryInstance = findStub.thisValues[0] as mongoose.Query<any, any>;
+      expect(queryInstance.getFilter()).to.deep.equal({
+        isDeleted: true,
+      });
+    });
+  });
+
+  describe("DELETE /user/me", () => {
+    it("should stop when delegated:profile:write scope is not allowed", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(false);
+      const updateStub = sandbox.stub(UserModel, "updateOne");
+
+      const req: any = {};
+      const res = createMockRes();
+      await DELETE_Me(req, res);
+
+      expect(updateStub).to.not.have.been.called;
+    });
+
+    it("should soft-delete user and revoke all sessions and tokens by default", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(true);
+      sandbox.stub(Configuration, "get").callsFake((key: string) => {
+        if (key === "user.account-deletion.permanent-delete") return false;
+        return false;
+      });
+
+      const updateStub = sandbox.stub(UserModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+      const tokenDeleteStub = sandbox.stub(TokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      const revokeTokenStub = sandbox.stub(OAuthModel as any, "revokeToken").resolves(true);
+      const redisDelStub = sandbox.stub(Redis, "del").resolves(1 as any);
+      const pusherStub = sandbox.stub(Pusher, "publish");
+
+      const destroyStub = sinon.stub().callsFake((cb: () => void) => cb());
+      const req: any = {
+        session: {
+          id: "sess-123",
+          destroy: destroyStub,
+        },
+      };
+      const res = createMockRes();
+
+      await DELETE_Me(req, res);
+
+      expect(updateStub).to.have.been.calledOnce;
+      const updateArgs = updateStub.firstCall.args;
+      expect(updateArgs[0]).to.deep.equal({ _id: "507f1f77bcf86cd799439011" });
+      expect((updateArgs[1] as any).$set.isDeleted).to.equal(true);
+      expect((updateArgs[1] as any).$set.deletedDate).to.be.instanceOf(Date);
+      expect((updateArgs[1] as any).$set.globalLogoutAt).to.be.a("string");
+
+      expect(revokeTokenStub).to.have.been.calledOnce;
+      expect(tokenDeleteStub).to.have.been.calledOnce;
+      expect(destroyStub).to.have.been.calledOnce;
+      expect(redisDelStub).to.have.been.calledWith("session_id:sess-123");
+      expect(pusherStub).to.have.been.calledOnce;
+      expect(res.status).to.have.been.calledWith(200);
+      expect(res.json.firstCall.args[0].data).to.deep.equal({ permanent: false });
+    });
+
+    it("should permanently delete user and associated records when permanent-delete is enabled", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(true);
+      sandbox.stub(Configuration, "get").callsFake((key: string) => {
+        if (key === "user.account-deletion.permanent-delete") return true;
+        if (key === "privilege.can-use-cloud-storage") return true;
+        return false;
+      });
+
+      const s3DeleteStub = sandbox.stub(S3, "delete").resolves();
+      const userDeleteStub = sandbox.stub(UserModel, "deleteOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+      const tokenDeleteStub = sandbox.stub(TokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      const authCodeDeleteStub = sandbox
+        .stub(AuthorizationCodeModel, "deleteMany")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
+      const passkeyDeleteStub = sandbox.stub(PasskeyModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      const challengeDeleteStub = sandbox
+        .stub(PasskeyChallengeModel, "deleteMany")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
+      const verificationDeleteStub = sandbox
+        .stub(VerificationCodeModel, "deleteMany")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
+      const ssoDeleteStub = sandbox.stub(SSOTokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      const followDeleteStub = sandbox.stub(FollowModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      const blockDeleteStub = sandbox.stub(BlockModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      const loginHistoryDeleteStub = sandbox
+        .stub(LoginHistoryModel, "deleteMany")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
+      const inviteDeleteStub = sandbox
+        .stub(InviteCodeModel, "deleteMany")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
+      const creditDeleteStub = sandbox
+        .stub(CreditTransactionModel, "deleteMany")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
+
+      sandbox.stub(OAuthModel as any, "revokeToken").resolves(true);
+      sandbox.stub(Redis, "del").resolves(1 as any);
+      sandbox.stub(Pusher, "publish");
+
+      const req: any = {};
+      const res = createMockRes({
+        _id: "507f1f77bcf86cd799439011",
+        username: "alice",
+        profilePicturePath: "profile-pictures/507f1f77bcf86cd799439011.png",
+      });
+
+      await DELETE_Me(req, res);
+
+      expect(s3DeleteStub).to.have.been.calledWith("profile-pictures/507f1f77bcf86cd799439011.png");
+      expect(userDeleteStub).to.have.been.calledOnce;
+      expect(tokenDeleteStub).to.have.been.calledTwice;
+      expect(authCodeDeleteStub).to.have.been.calledOnce;
+      expect(passkeyDeleteStub).to.have.been.calledOnce;
+      expect(challengeDeleteStub).to.have.been.calledOnce;
+      expect(verificationDeleteStub).to.have.been.calledOnce;
+      expect(ssoDeleteStub).to.have.been.calledOnce;
+      expect(followDeleteStub).to.have.been.calledOnce;
+      expect(blockDeleteStub).to.have.been.calledOnce;
+      expect(loginHistoryDeleteStub).to.have.been.calledOnce;
+      expect(inviteDeleteStub).to.have.been.calledOnce;
+      expect(creditDeleteStub).to.have.been.calledOnce;
+      expect(res.status).to.have.been.calledWith(200);
+      expect(res.json.firstCall.args[0].data).to.deep.equal({ permanent: true });
+    });
+  });
+
+  describe("restoreDeletedAccount", () => {
+    it("should clear isDeleted and deletedDate for soft-deleted accounts", async () => {
+      const updateStub = sandbox.stub(UserModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(Redis, "del").resolves(1 as any);
+
+      const user: any = { _id: "user-1", isDeleted: true, deletedDate: new Date() };
+      await restoreDeletedAccount(user);
+
+      expect(updateStub).to.have.been.calledWith(
+        { _id: "user-1" },
+        { $set: { isDeleted: false, deletedDate: null } },
+      );
+      expect(user.isDeleted).to.equal(false);
+      expect(user.deletedDate).to.equal(null);
+    });
+
+    it("should no-op when user is not deleted", async () => {
+      const updateStub = sandbox.stub(UserModel, "updateOne");
+      const user: any = { _id: "user-1", isDeleted: false };
+      await restoreDeletedAccount(user);
+
+      expect(updateStub).to.not.have.been.called;
+    });
+  });
+
+  describe("Followers, Following, and Follow Requests queries", () => {
+    it("should filter out isDeleted users in useFollowersQuery $lookup pipeline", () => {
+      const pipeline = useFollowersQuery("507f1f77bcf86cd799439011", 10, "");
+      const lookupStage = pipeline.find((s: any) => s.$lookup?.from === "users");
+      expect(lookupStage.$lookup.pipeline[0]).to.deep.equal({
+        $match: { $expr: { $and: [{ $eq: ["$$sourceId", "$_id"] }, { $ne: ["$isDeleted", true] }] } },
+      });
+    });
+
+    it("should filter out isDeleted users in useFollowingQuery $lookup pipeline", () => {
+      const pipeline = useFollowingQuery("507f1f77bcf86cd799439011", 10, "");
+      const lookupStage = pipeline.find((s: any) => s.$lookup?.from === "users");
+      expect(lookupStage.$lookup.pipeline[0]).to.deep.equal({
+        $match: { $expr: { $and: [{ $eq: ["$$targetId", "$_id"] }, { $ne: ["$isDeleted", true] }] } },
+      });
+    });
+
+    it("should match out isDeleted users in GET_FollowRequests aggregate", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(true);
+      const aggregateStub = sandbox.stub(FollowModel, "aggregate").returns({ exec: sandbox.stub().resolves([]) } as any);
+
+      const req: any = {};
+      const res = createMockRes();
+      await GET_FollowRequests(req, res);
+
+      const pipeline = aggregateStub.firstCall.args[0] as any[];
+      expect(pipeline).to.deep.include({ $match: { "source.isDeleted": { $ne: true } } });
+      expect(res.status).to.have.been.calledWith(200);
+    });
+  });
+
+  describe("Re-signup blocking for soft-deleted accounts", () => {
+    it("should reject signup with 409 AccountScheduledForDeletion when matching user is soft-deleted", async () => {
+      sandbox.stub(Configuration, "get").callsFake((key: string) => {
+        if (key === "user.account-creation.enable-invite-only") return false;
+        if (key === "user.account-creation.enable-ip-based-throttle") return false;
+        if (key === "user.account-creation.allow-only-whitelisted-email-domains") return false;
+        return false;
+      });
+
+      const setOptionsStub = sinon.stub().returns({
+        exec: sinon.stub().resolves({
+          _id: "507f1f77bcf86cd799439011",
+          username: "alice",
+          email: "alice@example.com",
+          isDeleted: true,
+        }),
+      });
+      sandbox.stub(UserModel, "findOne").returns({ setOptions: setOptionsStub } as any);
+
+      const req: any = {
+        body: {
+          username: "alice",
+          firstName: "Alice",
+          lastName: "Smith",
+          email: "alice@example.com",
+          password: "Password123!",
+        },
+      };
+      const res = createMockRes();
+
+      await POST_Create(req, res);
+
+      expect(setOptionsStub).to.have.been.calledWith({ includeDeleted: true });
+      expect(res.status).to.have.been.calledWith(409);
+      expect(res.json.firstCall.args[0].error).to.equal("AccountScheduledForDeletion");
+      expect(res.json.firstCall.args[0].additionalInfo.message).to.equal(
+        "This account is scheduled for deletion — log in to restore it.",
+      );
+    });
+  });
+});

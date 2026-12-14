@@ -53,7 +53,9 @@ const POST_Create = async (req: Request, res: Response): Promise<void> => {
           username: { $in: sourceList.map((u: any) => u.username.toLowerCase()) },
         },
       ],
-    }).lean();
+    })
+      .setOptions({ includeDeleted: true })
+      .lean();
     log.debug("Found %d duplicate users in bulk create", existingUsers.length);
     if (existingUsers.length) {
       await MongoDB.abortTransaction(session);

@@ -25,6 +25,7 @@ To enable push events, you need to configure the following options in your `app-
     "user.unfollow",
     "user.follow-request",
     "user.create",
+    "user.delete",
     "user.login",
     "user.logout",
     "user.logout-all",

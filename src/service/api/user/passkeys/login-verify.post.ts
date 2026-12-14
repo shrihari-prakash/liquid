@@ -16,6 +16,7 @@ import { consumePasskeyChallenge, getPasskeyConfig } from "../../../../utils/pas
 import { ErrorResponse } from "../../../../utils/response.js";
 import { passkeyVerifyValidators } from "../../../../validator/passkey.js";
 import { completeSessionLogin, initiateEmail2FA } from "../shared/session-login.js";
+import { restoreDeletedAccount } from "../shared/auth.js";
 
 export const POST_PasskeyLoginVerifyValidator = [
   ...passkeyVerifyValidators,
@@ -64,8 +65,11 @@ const POST_PasskeyLoginVerify = async (req: Request, res: Response): Promise<voi
       return;
     }
 
-    const user = (await UserModel.findById(passkey.userId).lean().exec()) as unknown as UserInterface | null;
-    if (!user || user.isDeleted || !user.isActive) {
+    const user = (await UserModel.findById(passkey.userId)
+      .setOptions({ includeDeleted: true })
+      .lean()
+      .exec()) as unknown as UserInterface | null;
+    if (!user || !user.isActive) {
       res.status(statusCodes.unauthorized).json(new ErrorResponse(errorMessages.unauthorized));
       return;
     }
@@ -127,6 +131,8 @@ const POST_PasskeyLoginVerify = async (req: Request, res: Response): Promise<voi
       });
       return;
     }
+
+    await restoreDeletedAccount(user);
 
     await completeSessionLogin(req, res, user, "passkey");
   } catch (err) {

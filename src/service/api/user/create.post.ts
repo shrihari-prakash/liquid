@@ -141,11 +141,22 @@ const POST_Create = async (req: Request, res: Response): Promise<void> => {
     }
     const existingUser = (await UserModel.findOne({
       $or: [{ sanitizedEmail: sanitizeEmailAddress(email) }, { email }, { username: username.toLowerCase() }],
-    }).exec()) as unknown as UserInterface;
+    })
+      .setOptions({ includeDeleted: true })
+      .exec()) as unknown as UserInterface;
     if (existingUser) {
       const duplicateFields = [];
       if (username === existingUser.username) duplicateFields.push("username");
       if (sanitizeEmailAddress(email) === sanitizeEmailAddress(existingUser.email)) duplicateFields.push("email");
+      if (existingUser.isDeleted) {
+        res.status(statusCodes.conflict).json(
+          new ErrorResponse(errorMessages.accountScheduledForDeletion, {
+            duplicateFields,
+            message: "This account is scheduled for deletion — log in to restore it.",
+          }),
+        );
+        return;
+      }
       if (existingUser.emailVerified) {
         res.status(statusCodes.conflict).json(new ErrorResponse(errorMessages.conflict, { duplicateFields }));
         return;

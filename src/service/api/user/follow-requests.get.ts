@@ -31,6 +31,7 @@ const GET_FollowRequests = async (req: Request, res: Response): Promise<void> =>
         },
       },
       { $unwind: "$source" },
+      { $match: { "source.isDeleted": { $ne: true } } },
       {
         $project: {
           sourceId: 0,

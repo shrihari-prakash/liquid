@@ -719,6 +719,44 @@ You can also configure which fields require the current password to be updated u
 
 <details>
 <summary>
+### Delete Current User Account
+<br/>
+Deletes the currently authenticated user's account (soft-delete by default, or permanent delete when configured). Revokes all active sessions and OAuth tokens.
+</summary>
+
+#### Authentication
+
+Requires delegated authentication.
+
+#### Scope
+
+`delegated:profile:write`
+
+#### URL
+
+**DELETE /user/me**
+
+#### Response Data Parameters
+
+| Parameter | Type    | Description                                                                 |
+| --------- | ------- | --------------------------------------------------------------------------- |
+| permanent | boolean | `true` if the account was permanently deleted; `false` if soft-deleted.     |
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "permanent": false
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>
 ### Get User Details by ID
 <br/>
 Get information about a user.

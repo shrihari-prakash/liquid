@@ -73,13 +73,25 @@ class GoogleStrategy {
       let email = profile.emails[0].value;
       const existingUser = await UserModel.findOne({
         $or: [{ googleProfileId: profile.id }, { email: email }],
-      }).lean();
+      })
+        .setOptions({ includeDeleted: true })
+        .lean();
       if (existingUser) {
+        if (existingUser.isDeleted && type !== GoogleLoginType.LOGIN) {
+          return cb(new Error("This account is scheduled for deletion — log in to restore it."), undefined);
+        }
         log.info("User found from Google profile.");
-        UserModel.updateOne(
-          { _id: existingUser._id },
-          { ssoEnabled: true, ssoProvider: "google", googleProfileId: profile.id, email },
-        ).exec();
+        const updateFields: Record<string, any> = {
+          ssoEnabled: true,
+          ssoProvider: "google",
+          googleProfileId: profile.id,
+          email,
+        };
+        if (existingUser.isDeleted) {
+          updateFields.isDeleted = false;
+          updateFields.deletedDate = null;
+        }
+        UserModel.updateOne({ _id: existingUser._id }, updateFields).exec();
         Pusher.publish(new PushEvent(PushEventList.USER_LOGIN, { user: existingUser }));
         return cb(null, existingUser);
       }

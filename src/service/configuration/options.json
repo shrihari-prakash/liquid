@@ -769,6 +769,22 @@
     "default": true
   },
   {
+    "name": "privilege.can-delete-account",
+    "displayName": "Can Delete Account",
+    "envName": "CAN_DELETE_ACCOUNT",
+    "description": "Specifies if authenticated users can delete their own account via `DELETE /user/me`.",
+    "type": "boolean",
+    "default": true
+  },
+  {
+    "name": "user.account-deletion.permanent-delete",
+    "displayName": "Permanently Delete Account Immediately",
+    "envName": "USER_ACCOUNT_DELETION_PERMANENT_DELETE",
+    "description": "Specifies if deleting a user account immediately and permanently deletes the user record and associated data from the database instead of soft-deleting (`isDeleted: true`).",
+    "type": "boolean",
+    "default": false
+  },
+  {
     "name": "privilege.can-reset-password",
     "displayName": "Can Reset Password",
     "envName": "CAN_RESET_PASSWORD",

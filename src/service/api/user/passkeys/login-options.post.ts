@@ -31,7 +31,11 @@ const POST_PasskeyLoginOptions = async (req: Request, res: Response): Promise<vo
       const query = email
         ? { $or: [{ email }, { sanitizedEmail: sanitizeEmailAddress(email) }] }
         : { username: username.toLowerCase() };
-      const user = await UserModel.findOne(query).select("_id").lean().exec();
+      const user = await UserModel.findOne(query)
+        .setOptions({ includeDeleted: true })
+        .select("_id")
+        .lean()
+        .exec();
       if (user) {
         const userPasskeys = (await PasskeyModel.find({ userId: user._id })
           .select("credentialId transports")

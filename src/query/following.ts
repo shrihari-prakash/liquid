@@ -11,7 +11,10 @@ export const useFollowingQuery: any = (userId: string, limit: number, requesterI
         from: "users",
         let: { targetId: "$targetId" },
         as: "target",
-        pipeline: [{ $match: { $expr: { $eq: ["$$targetId", "$_id"] } } }, { $project: UserProjection }],
+        pipeline: [
+          { $match: { $expr: { $and: [{ $eq: ["$$targetId", "$_id"] }, { $ne: ["$isDeleted", true] }] } } },
+          { $project: UserProjection },
+        ],
       },
     },
     { $unwind: "$target" },

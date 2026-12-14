@@ -40,6 +40,7 @@ export const errorMessages = {
   resourceNotActive: "ResourceNotActive",
   insufficientCredits: "InsufficientCredits",
   accountDoesNotExist: "AccountDoesNotExist",
+  accountScheduledForDeletion: "AccountScheduledForDeletion",
   systemRoleDelete: "SystemRoleDelete",
   systemRoleUpdate: "SystemRoleUpdate",
   duplicateResource: "DuplicateResource",
