@@ -20,6 +20,12 @@ import DELETE_User, {
   DELETE_UserPermanentValidator,
   DELETE_UserValidator,
 } from "../shared/delete.delete.js";
+import {
+  GET_DeletedStatus,
+  GET_DeletedStatusValidator,
+  POST_DeletedStatus,
+  POST_DeletedStatusValidator,
+} from "../shared/deleted-status.js";
 import GET_SubscriptionTiers from "../shared/subscription-tiers.get.js";
 import GET_InviteCodes, { GET_InviteCodesValidator } from "../shared/invite-codes.get.js";
 import PUT_CustomData, { PUT_CustomDataValidator } from "../shared/custom-data.put.js";
@@ -36,6 +42,9 @@ AdminApiRouter.get("/editable-fields", ...DelegatedAuthFlow, GET_EditableFields)
 AdminApiRouter.patch("/update", ...DelegatedAuthFlow, PATCH_UpdateValidator, PATCH_Update);
 AdminApiRouter.delete("/delete", ...DelegatedAuthFlow, DELETE_UserValidator, DELETE_User);
 AdminApiRouter.delete("/permanent-delete", ...DelegatedAuthFlow, DELETE_UserPermanentValidator, DELETE_UserPermanent);
+AdminApiRouter.get("/deleted-status", ...DelegatedAuthFlow, GET_DeletedStatusValidator, GET_DeletedStatus);
+AdminApiRouter.get("/deleted-status/:userId", ...DelegatedAuthFlow, GET_DeletedStatusValidator, GET_DeletedStatus);
+AdminApiRouter.post("/deleted-status", ...DelegatedAuthFlow, POST_DeletedStatusValidator, POST_DeletedStatus);
 AdminApiRouter.post("/ban", ...DelegatedAuthFlow, POST_BanValidator, POST_Ban);
 AdminApiRouter.post("/credits", ...DelegatedAuthFlow, POST_CreditsValidator, POST_Credits);
 AdminApiRouter.post("/restrict", ...DelegatedAuthFlow, POST_RestrictValidator, POST_Restrict);

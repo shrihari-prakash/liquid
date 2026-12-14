@@ -1015,6 +1015,45 @@ Requires delegated authentication.
 
 <details>
 <summary>
+### Check Permanently Deleted User Status
+<br/>
+Checks whether one or more user IDs have been permanently deleted (`GET /user/admin-api/deleted-status/:userId`, `GET /user/admin-api/deleted-status?userId=...`, or bulk `POST /user/admin-api/deleted-status`).
+</summary>
+
+#### Authentication
+
+Requires delegated authentication.
+
+#### Scope
+
+`admin:profile:read`
+
+#### URL
+
+**GET /user/admin-api/deleted-status/:userId** or **POST /user/admin-api/deleted-status**
+
+#### Body Parameters (POST bulk lookup)
+
+| Parameter | Type     | Required | Description                                |
+| --------- | -------- | -------- | ------------------------------------------ |
+| targets   | string[] | Yes      | Array of user ObjectIds (1–100) to check.  |
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "permanentlyDeleted": true,
+    "deletedAt": "2026-12-14T18:00:00.000Z"
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>
 ### Update User Custom Data
 <br/>
 Updates a user's custom data.

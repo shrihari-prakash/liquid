@@ -25,6 +25,12 @@ import DELETE_User, {
   DELETE_UserPermanentValidator,
   DELETE_UserValidator,
 } from "../shared/delete.delete.js";
+import {
+  GET_DeletedStatus,
+  GET_DeletedStatusValidator,
+  POST_DeletedStatus,
+  POST_DeletedStatusValidator,
+} from "../shared/deleted-status.js";
 import GET_EditableFields from "../shared/editable-fields.get.js";
 import POST_Search, { POST_SearchValidator } from "./search.post.js";
 
@@ -49,6 +55,9 @@ ClientApiRouter.get("/editable-fields", ...ClientAuthFlow, GET_EditableFields);
 ClientApiRouter.patch("/update", ...ClientAuthFlow, PATCH_UpdateValidator, PATCH_Update);
 ClientApiRouter.delete("/delete", ...ClientAuthFlow, DELETE_UserValidator, DELETE_User);
 ClientApiRouter.delete("/permanent-delete", ...ClientAuthFlow, DELETE_UserPermanentValidator, DELETE_UserPermanent);
+ClientApiRouter.get("/deleted-status", ...ClientAuthFlow, GET_DeletedStatusValidator, GET_DeletedStatus);
+ClientApiRouter.get("/deleted-status/:userId", ...ClientAuthFlow, GET_DeletedStatusValidator, GET_DeletedStatus);
+ClientApiRouter.post("/deleted-status", ...ClientAuthFlow, POST_DeletedStatusValidator, POST_DeletedStatus);
 ClientApiRouter.put("/custom-data", ...ClientAuthFlow, PUT_CustomDataValidator, PUT_CustomData);
 ClientApiRouter.get("/login-history", ...ClientAuthFlow, GET_LoginHistoryValidator, GET_LoginHistory);
 ClientApiRouter.post("/search", ...ClientAuthFlow, POST_SearchValidator, POST_Search);

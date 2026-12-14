@@ -71,6 +71,14 @@ describe("admin-api & client-api delete", () => {
 
     const dbUser = await UserModel.findById(user2._id).setOptions({ includeDeleted: true }).lean().exec();
     chai.expect(dbUser).to.eql(null);
+
+    const statusRes = await request
+      .execute(app)
+      .get(`/user/admin-api/deleted-status/${user2._id}`)
+      .set({ Authorization: "Bearer john_doe_access_token" });
+    chai.expect(statusRes.status).to.eql(200);
+    chai.expect(statusRes.body.data.permanentlyDeleted).to.eql(true);
+    chai.expect(statusRes.body.data.deletedAt).to.be.a("string");
   });
 
   it("should soft-delete and permanently delete target user via client-api endpoints", async () => {
@@ -111,5 +119,14 @@ describe("admin-api & client-api delete", () => {
 
     const permDbUser = await UserModel.findById(user3._id).setOptions({ includeDeleted: true }).lean().exec();
     chai.expect(permDbUser).to.eql(null);
+
+    const bulkStatusRes = await request
+      .execute(app)
+      .post("/user/client-api/deleted-status")
+      .set({ Authorization: `Bearer ${clientToken}` })
+      .send({ targets: [user2._id, user3._id] });
+    chai.expect(bulkStatusRes.status).to.eql(200);
+    chai.expect(bulkStatusRes.body.data.results[user2._id].permanentlyDeleted).to.eql(false);
+    chai.expect(bulkStatusRes.body.data.results[user3._id].permanentlyDeleted).to.eql(true);
   });
 });

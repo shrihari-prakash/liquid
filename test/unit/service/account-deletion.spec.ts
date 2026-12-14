@@ -16,6 +16,7 @@ import LoginHistoryModel from "../../../src/model/mongo/login-history.js";
 import InviteCodeModel from "../../../src/model/mongo/invite-code.js";
 import CreditTransactionModel from "../../../src/model/mongo/credit-transaction.js";
 import DeletionCleanupJobModel from "../../../src/model/mongo/deletion-cleanup-job.js";
+import DeletedUserModel from "../../../src/model/mongo/deleted-user.js";
 import OAuthModel from "../../../src/model/oauth/oauth.js";
 import { Configuration } from "../../../src/singleton/configuration.js";
 import { MongoDB } from "../../../src/singleton/mongo-db.js";
@@ -26,6 +27,7 @@ import { Pusher } from "../../../src/singleton/pusher.js";
 import { Role } from "../../../src/singleton/role.js";
 import DELETE_Me from "../../../src/service/api/user/me.delete.js";
 import DELETE_User, { DELETE_UserPermanent } from "../../../src/service/api/user/shared/delete.delete.js";
+import { GET_DeletedStatus, POST_DeletedStatus } from "../../../src/service/api/user/shared/deleted-status.js";
 import {
   cleanupFollowEdgesInBatches,
   permanentlyDeleteUserRecords,
@@ -197,6 +199,9 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       const creditDeleteStub = sandbox
         .stub(CreditTransactionModel, "deleteMany")
         .returns({ exec: sandbox.stub().resolves({}) } as any);
+      const deletedUserStub = sandbox
+        .stub(DeletedUserModel, "updateOne")
+        .returns({ exec: sandbox.stub().resolves({}) } as any);
       const cleanupJobStub = sandbox
         .stub(DeletionCleanupJobModel, "updateOne")
         .returns({ exec: sandbox.stub().resolves({}) } as any);
@@ -227,6 +232,7 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       expect(loginHistoryDeleteStub).to.have.been.calledOnce;
       expect(inviteDeleteStub).to.have.been.calledOnce;
       expect(creditDeleteStub).to.have.been.calledOnce;
+      expect(deletedUserStub).to.have.been.calledOnce;
       expect(cleanupJobStub).to.have.been.calledOnce;
       expect(res.status).to.have.been.calledWith(200);
       expect(res.json.firstCall.args[0].data).to.deep.equal({ permanent: true });
@@ -430,6 +436,7 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       sandbox.stub(LoginHistoryModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(InviteCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(CreditTransactionModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(DeletedUserModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(DeletionCleanupJobModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(Redis, "del").resolves(1 as any);
       sandbox.stub(Pusher, "publish");
@@ -475,6 +482,7 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       sandbox.stub(LoginHistoryModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(InviteCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(CreditTransactionModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(DeletedUserModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(DeletionCleanupJobModel, "updateOne").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(Redis, "del").resolves(1 as any);
       sandbox.stub(Pusher, "publish");
@@ -796,6 +804,67 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       expect(followFindStub).to.have.been.calledThrice; // 2 outgoing batches + 1 empty incoming
       expect(userUpdateManyStub).to.have.been.calledTwice;
       expect(followDeleteStub).to.have.been.calledTwice;
+    });
+  });
+
+  describe("Deleted status check endpoints", () => {
+    it("should return permanentlyDeleted: true with deletedAt when userId is in DeletedUserModel", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSharedSession").returns(true);
+      const deletedAt = new Date("2026-12-14T18:00:00.000Z");
+      sandbox.stub(DeletedUserModel, "findOne").returns({
+        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves({ deletedAt }) }),
+      } as any);
+
+      const req: any = { params: { userId: "507f1f77bcf86cd799439011" } };
+      const res = createMockRes();
+      await GET_DeletedStatus(req, res);
+
+      expect(res.status).to.have.been.calledWith(200);
+      expect(res.json.firstCall.args[0].data).to.deep.equal({
+        permanentlyDeleted: true,
+        deletedAt,
+      });
+    });
+
+    it("should return permanentlyDeleted: false when userId is not in DeletedUserModel", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSharedSession").returns(true);
+      sandbox.stub(DeletedUserModel, "findOne").returns({
+        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves(null) }),
+      } as any);
+
+      const req: any = { query: { userId: "507f1f77bcf86cd799439012" } };
+      const res = createMockRes();
+      await GET_DeletedStatus(req, res);
+
+      expect(res.status).to.have.been.calledWith(200);
+      expect(res.json.firstCall.args[0].data).to.deep.equal({
+        permanentlyDeleted: false,
+        deletedAt: null,
+      });
+    });
+
+    it("should return bulk permanentlyDeleted status map via POST_DeletedStatus", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSharedSession").returns(true);
+      const deletedAt = new Date("2026-12-14T18:00:00.000Z");
+      sandbox.stub(DeletedUserModel, "find").returns({
+        lean: sandbox.stub().returns({
+          exec: sandbox.stub().resolves([{ userId: "507f1f77bcf86cd799439011", deletedAt }]),
+        }),
+      } as any);
+
+      const req: any = {
+        body: { targets: ["507f1f77bcf86cd799439011", "507f1f77bcf86cd799439012"] },
+      };
+      const res = createMockRes();
+      await POST_DeletedStatus(req, res);
+
+      expect(res.status).to.have.been.calledWith(200);
+      expect(res.json.firstCall.args[0].data).to.deep.equal({
+        results: {
+          "507f1f77bcf86cd799439011": { permanentlyDeleted: true, deletedAt },
+          "507f1f77bcf86cd799439012": { permanentlyDeleted: false, deletedAt: null },
+        },
+      });
     });
   });
 });

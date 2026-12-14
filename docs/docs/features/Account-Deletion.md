@@ -44,6 +44,7 @@ When `user.account-deletion.permanent-delete` is `true`:
   - Login history, invite codes, and credit transactions (`LoginHistoryModel`, `InviteCodeModel`, `CreditTransactionModel`)
   - Profile picture in S3 (when `privilege.can-use-cloud-storage` is enabled)
 - Revokes all active sessions/tokens and flushes Redis caches.
+- Stores a PII-free tombstone (`{ userId, deletedAt }`) in `DeletedUserModel` so downstream services can check whether an ID was permanently deleted via `GET/POST /user/admin-api/deleted-status` or `GET/POST /user/client-api/deleted-status`.
 - Because the user record is removed, the email and username are immediately free for new signups.
 
 ---

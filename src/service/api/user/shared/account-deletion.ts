@@ -18,6 +18,7 @@ import LoginHistoryModel from "../../../../model/mongo/login-history.js";
 import InviteCodeModel from "../../../../model/mongo/invite-code.js";
 import CreditTransactionModel from "../../../../model/mongo/credit-transaction.js";
 import DeletionCleanupJobModel from "../../../../model/mongo/deletion-cleanup-job.js";
+import DeletedUserModel from "../../../../model/mongo/deleted-user.js";
 import OAuthModel from "../../../../model/oauth/oauth.js";
 import { flushUserInfoFromRedis } from "../../../../model/oauth/cache.js";
 import { Configuration } from "../../../../singleton/configuration.js";
@@ -107,6 +108,11 @@ export const permanentlyDeleteUserRecords = async (userId: string, profilePictur
     await LoginHistoryModel.deleteMany({ targetId: userId }, sessionOptions).exec();
     await InviteCodeModel.deleteMany({ sourceId: userId }, sessionOptions).exec();
     await CreditTransactionModel.deleteMany({ targetId: userId }, sessionOptions).exec();
+    await DeletedUserModel.updateOne(
+      { userId },
+      { $setOnInsert: { userId, deletedAt: new Date() } },
+      { ...sessionOptions, upsert: true },
+    ).exec();
     await DeletionCleanupJobModel.updateOne(
       { userId },
       { $setOnInsert: { userId } },
