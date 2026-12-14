@@ -20,6 +20,7 @@ import GET_InviteCodes, { GET_InviteCodesValidator } from "../shared/invite-code
 import PUT_CustomData, { PUT_CustomDataValidator } from "../shared/custom-data.put.js";
 import GET_LoginHistory, { GET_LoginHistoryValidator } from "../shared/login-history.get.js";
 import PATCH_Update, { PATCH_UpdateValidator } from "../shared/update.patch.js";
+import DELETE_User, { DELETE_UserValidator } from "../shared/delete.delete.js";
 import GET_EditableFields from "../shared/editable-fields.get.js";
 import POST_Search, { POST_SearchValidator } from "./search.post.js";
 
@@ -42,6 +43,7 @@ ClientApiRouter.get("/list", ...ClientAuthFlow, GET_List);
 ClientApiRouter.post("/access", ...ClientAuthFlow, POST_AccessValidator, POST_Access);
 ClientApiRouter.get("/editable-fields", ...ClientAuthFlow, GET_EditableFields);
 ClientApiRouter.patch("/update", ...ClientAuthFlow, PATCH_UpdateValidator, PATCH_Update);
+ClientApiRouter.delete("/delete", ...ClientAuthFlow, DELETE_UserValidator, DELETE_User);
 ClientApiRouter.put("/custom-data", ...ClientAuthFlow, PUT_CustomDataValidator, PUT_CustomData);
 ClientApiRouter.get("/login-history", ...ClientAuthFlow, GET_LoginHistoryValidator, GET_LoginHistory);
 ClientApiRouter.post("/search", ...ClientAuthFlow, POST_SearchValidator, POST_Search);

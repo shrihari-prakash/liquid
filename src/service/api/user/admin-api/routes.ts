@@ -15,6 +15,7 @@ import GET_List from "../shared/list.get.js";
 import POST_RetrieveUserInfo, { POST_RetrieveUserInfoValidator } from "../shared/retrieve-user-info.post.js";
 import GET_EditableFields from "../shared/editable-fields.get.js";
 import PATCH_Update, { PATCH_UpdateValidator } from "../shared/update.patch.js";
+import DELETE_User, { DELETE_UserValidator } from "../shared/delete.delete.js";
 import GET_SubscriptionTiers from "../shared/subscription-tiers.get.js";
 import GET_InviteCodes, { GET_InviteCodesValidator } from "../shared/invite-codes.get.js";
 import PUT_CustomData, { PUT_CustomDataValidator } from "../shared/custom-data.put.js";
@@ -29,6 +30,7 @@ AdminApiRouter.post("/retrieve-user-info", ...DelegatedAuthFlow, POST_RetrieveUs
 AdminApiRouter.post("/access", ...DelegatedAuthFlow, POST_AccessValidator, POST_Access);
 AdminApiRouter.get("/editable-fields", ...DelegatedAuthFlow, GET_EditableFields);
 AdminApiRouter.patch("/update", ...DelegatedAuthFlow, PATCH_UpdateValidator, PATCH_Update);
+AdminApiRouter.delete("/delete", ...DelegatedAuthFlow, DELETE_UserValidator, DELETE_User);
 AdminApiRouter.post("/ban", ...DelegatedAuthFlow, POST_BanValidator, POST_Ban);
 AdminApiRouter.post("/credits", ...DelegatedAuthFlow, POST_CreditsValidator, POST_Credits);
 AdminApiRouter.post("/restrict", ...DelegatedAuthFlow, POST_RestrictValidator, POST_Restrict);

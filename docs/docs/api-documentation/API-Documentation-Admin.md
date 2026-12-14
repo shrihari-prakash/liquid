@@ -921,6 +921,54 @@ Read about editing users [here](/fields-and-attributes/All-Fields#updating-field
 
 <details>
 <summary>
+### Delete User Account
+<br/>
+Deletes a target user's account (soft-delete by default, or permanent delete when configured or `permanent: true` is passed). Enforces role hierarchy and revokes the target user's active tokens.
+</summary>
+
+#### Authentication
+
+Requires delegated authentication.
+
+#### Scope
+
+`admin:profile:write`
+
+#### URL
+
+**DELETE /user/admin-api/delete**
+
+#### Body Parameters
+
+| Parameter | Type    | Required | Description                                                                                 |
+| --------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| target    | string  | Yes      | ObjectId of the user to delete.                                                             |
+| permanent | boolean | No       | Overrides `user.account-deletion.permanent-delete` to immediately hard-delete the account.  |
+
+#### Request Sample
+
+```json
+{
+  "target": "507f1f77bcf86cd799439011",
+  "permanent": false
+}
+```
+
+#### Response Sample
+
+```json
+{
+  "ok": 1,
+  "data": {
+    "permanent": false
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>
 ### Update User Custom Data
 <br/>
 Updates a user's custom data.

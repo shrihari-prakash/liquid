@@ -4,7 +4,7 @@ title: Account Deletion
 
 # Account Deletion
 
-Liquid supports user-initiated account deletion via `DELETE /user/me`, with configurable **soft-delete** (default) and **immediate permanent-delete** modes.
+Liquid supports user-initiated account deletion via `DELETE /user/me`, as well as admin/client account deletion via `DELETE /user/admin-api/delete` and `DELETE /user/client-api/delete`, with configurable **soft-delete** (default) and **immediate permanent-delete** modes.
 
 ---
 
