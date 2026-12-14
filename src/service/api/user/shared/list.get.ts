@@ -9,6 +9,26 @@ import UserModel, { UserAdminProjection, UserClientProjection, UserInterface } f
 import { getPaginationLimit } from "../../../../utils/pagination.js";
 import { ScopeManager } from "../../../../singleton/scope-manager.js";
 import { hydrateUserProfile } from "../../../../utils/user.js";
+import { Configuration } from "../../../../singleton/configuration.js";
+import { Redis } from "../../../../singleton/redis.js";
+
+const USER_LIST_COUNT_CACHE_KEY = "user_list_count";
+const USER_LIST_COUNT_TTL_SECONDS = 30;
+
+const getTotalUsersCount = async (): Promise<number> => {
+  const useCache = Boolean(Configuration.get("privilege.can-use-cache"));
+  if (useCache) {
+    const cached = await Redis.get(USER_LIST_COUNT_CACHE_KEY);
+    if (cached !== null && cached !== undefined) {
+      return Number(cached);
+    }
+  }
+  const count = await UserModel.countDocuments();
+  if (useCache) {
+    await Redis.setEx(USER_LIST_COUNT_CACHE_KEY, String(count), USER_LIST_COUNT_TTL_SECONDS);
+  }
+  return count;
+};
 
 const GET_List = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -27,7 +47,7 @@ const GET_List = async (req: Request, res: Response): Promise<void> => {
       .lean()
       .exec()) as unknown as UserInterface[];
     await hydrateUserProfile(users);
-    const totalUsers = await UserModel.countDocuments();
+    const totalUsers = await getTotalUsersCount();
     res.status(statusCodes.success).json(new SuccessResponse({ users, totalUsers }));
   } catch (err) {
     log.error(err);

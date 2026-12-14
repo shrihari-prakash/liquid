@@ -71,7 +71,7 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       const queryInstance = findStub.thisValues[0] as mongoose.Query<any, any>;
       expect(queryInstance.getFilter()).to.deep.equal({
         role: "user",
-        isDeleted: { $ne: true },
+        isDeleted: false,
       });
     });
 
@@ -80,7 +80,7 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       await UserModel.countDocuments({}).exec();
       const queryInstance = countStub.thisValues[0] as mongoose.Query<any, any>;
       expect(queryInstance.getFilter()).to.deep.equal({
-        isDeleted: { $ne: true },
+        isDeleted: false,
       });
     });
 
@@ -104,7 +104,7 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
   });
 
   describe("DELETE /user/me", () => {
-    it("should stop when delegated:profile:write scope is not allowed", async () => {
+    it("should stop when delegated:profile:delete scope is not allowed", async () => {
       sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(false);
       const updateStub = sandbox.stub(UserModel, "updateOne");
 
@@ -181,6 +181,9 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
         .stub(VerificationCodeModel, "deleteMany")
         .returns({ exec: sandbox.stub().resolves({}) } as any);
       const ssoDeleteStub = sandbox.stub(SSOTokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      const followFindStub = sandbox
+        .stub(FollowModel, "find")
+        .returns({ lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([]) }) } as any);
       const followDeleteStub = sandbox.stub(FollowModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       const blockDeleteStub = sandbox.stub(BlockModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       const loginHistoryDeleteStub = sandbox
@@ -215,6 +218,7 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       expect(challengeDeleteStub).to.have.been.calledOnce;
       expect(verificationDeleteStub).to.have.been.calledOnce;
       expect(ssoDeleteStub).to.have.been.calledOnce;
+      expect(followFindStub).to.have.been.calledTwice;
       expect(followDeleteStub).to.have.been.calledOnce;
       expect(blockDeleteStub).to.have.been.calledOnce;
       expect(loginHistoryDeleteStub).to.have.been.calledOnce;
@@ -414,6 +418,9 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       sandbox.stub(PasskeyChallengeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(VerificationCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(SSOTokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(FollowModel, "find").returns({
+        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([]) }),
+      } as any);
       sandbox.stub(FollowModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(BlockModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(LoginHistoryModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
@@ -455,6 +462,9 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
       sandbox.stub(PasskeyChallengeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(VerificationCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(SSOTokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(FollowModel, "find").returns({
+        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([]) }),
+      } as any);
       sandbox.stub(FollowModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(BlockModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
       sandbox.stub(LoginHistoryModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
@@ -574,6 +584,69 @@ describe("Account Deletion & Soft-Delete Middleware", () => {
         { $set: { isDeleted: false, deletedDate: null } },
       );
       expect(res.status).to.have.been.calledWith(200);
+    });
+  });
+
+  describe("Follow counter decrements and password confirmation", () => {
+    it("should decrement followerCount and followingCount on approved follows during permanent delete", async () => {
+      sandbox.stub(Configuration, "get").returns(false);
+      sandbox.stub(MongoDB, "startSession").resolves("sess-tx-follow");
+      sandbox.stub(MongoDB, "startTransaction");
+      sandbox.stub(MongoDB, "getSessionOptions").returns({ session: "sess-tx-follow" } as any);
+      sandbox.stub(MongoDB, "commitTransaction").resolves();
+
+      sandbox.stub(UserModel, "deleteOne").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(TokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(AuthorizationCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(PasskeyModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(PasskeyChallengeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(VerificationCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(SSOTokenModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+
+      const followFindStub = sandbox.stub(FollowModel, "find");
+      followFindStub.onFirstCall().returns({
+        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([{ targetId: "target-1" }]) }),
+      } as any);
+      followFindStub.onSecondCall().returns({
+        lean: sandbox.stub().returns({ exec: sandbox.stub().resolves([{ sourceId: "follower-1" }]) }),
+      } as any);
+
+      const userUpdateManyStub = sandbox.stub(UserModel, "updateMany").returns({
+        setOptions: sandbox.stub().returns({ exec: sandbox.stub().resolves({}) }),
+      } as any);
+
+      sandbox.stub(FollowModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(BlockModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(LoginHistoryModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(InviteCodeModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+      sandbox.stub(CreditTransactionModel, "deleteMany").returns({ exec: sandbox.stub().resolves({}) } as any);
+
+      await permanentlyDeleteUserRecords("507f1f77bcf86cd799439011");
+
+      expect(userUpdateManyStub).to.have.been.calledTwice;
+      expect(userUpdateManyStub.firstCall.args[1]).to.deep.equal({ $inc: { followerCount: -1 } });
+      expect(userUpdateManyStub.secondCall.args[1]).to.deep.equal({ $inc: { followingCount: -1 } });
+    });
+
+    it("should reject DELETE /user/me with 401 when require-current-password is enabled and password is missing", async () => {
+      sandbox.stub(ScopeManager, "isScopeAllowedForSession").returns(true);
+      sandbox.stub(Configuration, "get").callsFake((key: string) => {
+        if (key === "user.account-deletion.require-current-password") return true;
+        return false;
+      });
+      sandbox.stub(UserModel, "findById").returns({
+        select: sandbox.stub().returns({
+          lean: sandbox.stub().returns({
+            exec: sandbox.stub().resolves({ _id: "507f1f77bcf86cd799439011", password: "hashed-password" }),
+          }),
+        }),
+      } as any);
+
+      const req: any = { body: {} };
+      const res = createMockRes();
+      await DELETE_Me(req, res);
+
+      expect(res.status).to.have.been.calledWith(401);
     });
   });
 });

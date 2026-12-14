@@ -52,6 +52,12 @@
     "parent": "delegated:profile:all"
   },
   {
+    "name": "delegated:profile:delete",
+    "description": "Delete your user account.",
+    "adminDescription": "Delete a user account on behalf of a user.",
+    "parent": "delegated:profile:all"
+  },
+  {
     "name": "delegated:profile:2fa:all",
     "description": "View and manage Two-Factor Authentication for your account.",
     "adminDescription": "View and manage two-factor authentication of user accounts on behalf of them.",

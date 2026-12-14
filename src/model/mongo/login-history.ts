@@ -38,6 +38,8 @@ schemaInstance.index(
   }
 );
 
+schemaInstance.index({ targetId: 1 });
+
 const LoginHistoryModel = mongoose.model("login-history", schemaInstance);
 
 export default LoginHistoryModel;

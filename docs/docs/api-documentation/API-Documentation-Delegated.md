@@ -730,11 +730,17 @@ Requires delegated authentication.
 
 #### Scope
 
-`delegated:profile:write`
+`delegated:profile:delete`
 
 #### URL
 
 **DELETE /user/me**
+
+#### Body Parameters
+
+| Parameter       | Type   | Required | Description                                                                                             |
+| --------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------- |
+| currentPassword | string | No       | Required when `user.account-deletion.require-current-password` is `true` and the account has a password. |
 
 #### Response Data Parameters
 

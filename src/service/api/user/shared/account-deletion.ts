@@ -52,11 +52,38 @@ export const permanentlyDeleteUserRecords = async (userId: string, profilePictur
     await PasskeyChallengeModel.deleteMany({ userId }, sessionOptions).exec();
     await VerificationCodeModel.deleteMany({ belongsTo: userId }, sessionOptions).exec();
     await SSOTokenModel.deleteMany({ userId }, sessionOptions).exec();
+
+    const approvedFollowing = await FollowModel.find({ sourceId: userId, approved: true }, "targetId", sessionOptions)
+      .lean()
+      .exec();
+    if (approvedFollowing.length > 0) {
+      await UserModel.updateMany(
+        { _id: { $in: approvedFollowing.map((f: any) => f.targetId) }, followerCount: { $gt: 0 } },
+        { $inc: { followerCount: -1 } },
+        sessionOptions,
+      )
+        .setOptions({ includeDeleted: true })
+        .exec();
+    }
+
+    const approvedFollowers = await FollowModel.find({ targetId: userId, approved: true }, "sourceId", sessionOptions)
+      .lean()
+      .exec();
+    if (approvedFollowers.length > 0) {
+      await UserModel.updateMany(
+        { _id: { $in: approvedFollowers.map((f: any) => f.sourceId) }, followingCount: { $gt: 0 } },
+        { $inc: { followingCount: -1 } },
+        sessionOptions,
+      )
+        .setOptions({ includeDeleted: true })
+        .exec();
+    }
+
     await FollowModel.deleteMany({ $or: [{ sourceId: userId }, { targetId: userId }] }, sessionOptions).exec();
     await BlockModel.deleteMany({ $or: [{ sourceId: userId }, { targetId: userId }] }, sessionOptions).exec();
     await LoginHistoryModel.deleteMany({ targetId: userId }, sessionOptions).exec();
     await InviteCodeModel.deleteMany({ sourceId: userId }, sessionOptions).exec();
-    await CreditTransactionModel.deleteMany({ userId }, sessionOptions).exec();
+    await CreditTransactionModel.deleteMany({ targetId: userId }, sessionOptions).exec();
 
     await MongoDB.commitTransaction(session);
   } catch (err) {

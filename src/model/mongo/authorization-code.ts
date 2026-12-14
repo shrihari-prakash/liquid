@@ -22,6 +22,7 @@ schemaInstance.index(
     expireAfterSeconds: Configuration.get("oauth.authorization-code-lifetime"),
   }
 );
+schemaInstance.index({ "user._id": 1 });
 const AuthorizationCodeModel = mongoose.model("authorization-code", schemaInstance);
 
 export default AuthorizationCodeModel;

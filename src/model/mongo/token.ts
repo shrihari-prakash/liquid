@@ -27,6 +27,7 @@ schemaInstance.index(
     expireAfterSeconds: Configuration.get("oauth.refresh-token-lifetime"),
   }
 );
+schemaInstance.index({ "user._id": 1 });
 const TokenModel = mongoose.model("token", schemaInstance);
 
 export default TokenModel;

@@ -652,6 +652,7 @@ export const userSchema = {
     type: Boolean,
     required: true,
     default: false,
+    index: true,
     willProjectForUserSelect: true,
     willProjectForUserAdminSelect: true,
     willProjectForUserClientSelect: true,
@@ -862,7 +863,7 @@ const excludeDeletedUsers = function (
   const options = this.getOptions() as { includeDeleted?: boolean };
   const filter = this.getFilter();
   if (!options.includeDeleted && filter.isDeleted === undefined) {
-    this.where({ isDeleted: { $ne: true } });
+    this.where({ isDeleted: false });
   }
   next();
 };

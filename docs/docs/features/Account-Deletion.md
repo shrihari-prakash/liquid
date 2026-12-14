@@ -52,8 +52,9 @@ When `user.account-deletion.permanent-delete` is `true`:
 
 | Option Name | Env Variable | Default | Description |
 | --- | --- | --- | --- |
-| `privilege.can-delete-account` | `CAN_DELETE_ACCOUNT` | `true` | Enables `DELETE /user/me` for authenticated users. |
+| `privilege.can-delete-account` | `CAN_DELETE_ACCOUNT` | `true` | Enables `DELETE /user/me` (requires `delegated:profile:delete` scope) for authenticated users. |
 | `user.account-deletion.permanent-delete` | `USER_ACCOUNT_DELETION_PERMANENT_DELETE` | `false` | If `true`, `DELETE /user/me` permanently deletes the user record and associated data immediately instead of soft-deleting. |
+| `user.account-deletion.require-current-password` | `USER_ACCOUNT_DELETION_REQUIRE_CURRENT_PASSWORD` | `false` | If `true`, `DELETE /user/me` requires `currentPassword` verification for password-based accounts. |
 
 ---
 

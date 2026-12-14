@@ -785,6 +785,14 @@
     "default": false
   },
   {
+    "name": "user.account-deletion.require-current-password",
+    "displayName": "Require Current Password For Account Deletion",
+    "envName": "USER_ACCOUNT_DELETION_REQUIRE_CURRENT_PASSWORD",
+    "description": "Specifies if `DELETE /user/me` requires `currentPassword` verification for accounts that have a password set.",
+    "type": "boolean",
+    "default": false
+  },
+  {
     "name": "privilege.can-reset-password",
     "displayName": "Can Reset Password",
     "envName": "CAN_RESET_PASSWORD",

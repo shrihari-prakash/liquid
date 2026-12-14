@@ -26,8 +26,9 @@ const creditTransactionSchema = {
 };
 
 const creditTransactionInstance = new mongoose.Schema(creditTransactionSchema, {
-    timestamps: true,
-  }),
-  CreditTransactionModel = mongoose.model("credit-transaction", creditTransactionInstance);
+  timestamps: true,
+});
+creditTransactionInstance.index({ targetId: 1 });
+const CreditTransactionModel = mongoose.model("credit-transaction", creditTransactionInstance);
 
 export default CreditTransactionModel;
