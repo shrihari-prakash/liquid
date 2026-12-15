@@ -256,6 +256,11 @@
     "parent": "client:profile:all"
   },
   {
+    "name": "client:profile:delete",
+    "description": "Delete user accounts in the system.",
+    "parent": "client:profile:all"
+  },
+  {
     "name": "client:profile:create:write",
     "description": "Create user accounts in the system.",
     "parent": "client:profile:write"
@@ -428,6 +433,11 @@
   {
     "name": "admin:profile:write",
     "description": "Edit your profile information of user accounts in the system.",
+    "parent": "admin:profile:all"
+  },
+  {
+    "name": "admin:profile:delete",
+    "description": "Delete user accounts in the system.",
     "parent": "admin:profile:all"
   },
   {

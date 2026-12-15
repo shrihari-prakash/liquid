@@ -27,7 +27,7 @@ export const DELETE_UserPermanentValidator = [
 
 const DELETE_User = async (req: Request, res: Response): Promise<void> => {
   try {
-    if (!ScopeManager.isScopeAllowedForSharedSession("<ENTITY>:profile:write", res)) {
+    if (!ScopeManager.isScopeAllowedForSharedSession("<ENTITY>:profile:delete", res)) {
       return;
     }
     if (hasErrors(req, res)) return;
