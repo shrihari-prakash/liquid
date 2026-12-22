@@ -73,6 +73,10 @@ app.use((_, res, next) => {
 
 app.use(bodyParser.json({ limit: Configuration.get("system.request-body.json.max-size") }));
 app.use(bodyParser.urlencoded({ extended: false }));
+app.use((req, _, next) => {
+  req.body ??= {};
+  next();
+});
 
 // ********** Sessions ********** //
 var sessionOptions: any = {

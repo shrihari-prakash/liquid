@@ -13,8 +13,8 @@ import ClientModel, { ClientInterface } from "../../../model/mongo/client.js";
 import { isTokenInvalidated } from "../../../utils/session.js";
 
 function validatePKCEParameters(req: Request) {
-  const queryParameters = req.query;
-  const bodyParameters = req.body;
+  const queryParameters = req.query ?? {};
+  const bodyParameters = req.body ?? {};
   if ("code_challenge" in queryParameters && "code_challenge" in bodyParameters) {
     return { valid: false, error: "Cannot provide `code_challenge` in both query and body" };
   }
@@ -74,7 +74,7 @@ async function ALL__Authorize(req: Request, res: Response, next: NextFunction): 
           const currentLoginAt = req.session.loggedInAt as string;
           if (isTokenInvalidated(globalLogoutAt, currentLoginAt)) {
             log.debug("Expired session detected in authorize.");
-            req.session.destroy(() => {});
+            req.session.destroy(() => { });
             return null;
           }
           return req.session.user;
