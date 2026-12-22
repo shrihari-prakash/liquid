@@ -96,6 +96,7 @@
   },
   "overrides": {
     "tar": "^8.1.12",
-    "diff": "^8.0.2"
+    "diff": "^8.0.2",
+    "serialize-javascript": "^7.1.3"
   }
 }
