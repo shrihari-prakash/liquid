@@ -22,7 +22,7 @@ export function staticCompile() {
     .pipe(debug({ title: "Ready for compile" }))
     .pipe(
       babel({
-        presets: ["@babel/react"],
+        presets: [["@babel/react", { runtime: "classic" }]],
       }),
     )
     .pipe(gulp.dest("./build/public/compiled"));

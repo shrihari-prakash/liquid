@@ -15,7 +15,7 @@ import { QueryParser } from "../../../query-parser/query-parser.js";
 import { isValidObjectId } from "mongoose";
 
 const filterBlockedUsers = async (loggedInUserId: string, results: UserInterface[]) => {
-  const blockedUsers: { sourceId: any; targetId: any }[] = await BlockModel.find(
+  const blockedUsers: { sourceId: any }[] = await BlockModel.find(
     { targetId: loggedInUserId, sourceId: { $in: results.map((user) => user._id) } },
     { sourceId: 1 },
   );

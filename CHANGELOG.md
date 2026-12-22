@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1
+
+- Upgraded outdated npm dependencies (including major upgrades for `mongoose` v9, `typescript` v7, `babel` v8, `express-rate-limit` v8, `rate-limit-redis` v6, `ioredis` v6, `pino` v10, `nodemailer` v11, `amqplib` v2, `multer` v2, `uuid` v14, `nanoid` v6, `dotenv` v18, `chai` v6, `esmock` v3, `mongodb-memory-server` v12) and resolved breaking changes.
+- Pinned `connect-redis` to `^8.1.0` for `ioredis` compatibility and `mocha` to `^10.8.2` for `tsx` + `esmock` compatibility.
+- Fixed Babel 8 JSX runtime by explicitly configuring `runtime: "classic"` in `gulpfile.js` and `babel.config.json`.
+
 ## 2.1.0
 
 - Added Passkey (WebAuthn / FIDO2) authentication and credential management support:

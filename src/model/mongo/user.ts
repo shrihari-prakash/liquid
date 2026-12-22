@@ -1,7 +1,7 @@
 import { Logger } from "../../singleton/logger.js";
 const log = Logger.getLogger().child({ from: "user-model" });
 
-import mongoose, { ObjectId, Schema } from "mongoose";
+import mongoose, { Types, Schema } from "mongoose";
 import { SensitivityLevel } from "../../enum/sensitivity-level.js";
 
 export const userSchema = {
@@ -743,7 +743,7 @@ export const userSchema = {
 };
 
 export type UserInterface = {
-  _id: ObjectId;
+  _id: Types.ObjectId;
   username: string;
   password?: string;
   "2faEnabled": string;
@@ -792,7 +792,7 @@ export type UserInterface = {
   subscriptionCancelledAt?: Date;
   credits: number;
   scope: string[];
-  invitedBy: string | ObjectId;
+  invitedBy: string | Types.ObjectId;
   isActive: boolean;
   deactivateDate: Date;
   isBanned: boolean;
@@ -872,16 +872,12 @@ const schemaInstance = new mongoose.Schema(userSchema, {
   timestamps: true,
 });
 
-const excludeDeletedUsers = function (
-  this: mongoose.Query<any, any>,
-  next: mongoose.CallbackWithoutResultAndOptionalError,
-) {
+const excludeDeletedUsers = function (this: mongoose.Query<any, any>) {
   const options = this.getOptions() as { includeDeleted?: boolean };
   const filter = this.getFilter();
   if (!options.includeDeleted && filter.isDeleted === undefined) {
     this.where({ isDeleted: false });
   }
-  next();
 };
 
 schemaInstance.pre(/^find/, excludeDeletedUsers);

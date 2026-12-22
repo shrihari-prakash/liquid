@@ -78,7 +78,7 @@ class MongoAdapter {
 
   async revokeAuthorizationCode(authorizationCode: AuthorizationCode) {
     await AuthorizationCodeModel.deleteOne({
-      authorizationCode,
+      authorizationCode: authorizationCode as any,
     }).exec();
     return true;
   }

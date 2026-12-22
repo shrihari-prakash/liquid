@@ -1,4 +1,4 @@
-import mongoose, { ObjectId, Schema } from "mongoose";
+import mongoose, { Types, Schema } from "mongoose";
 import { Configuration } from "../../singleton/configuration.js";
 
 const loginHistorySchema = {
@@ -50,5 +50,5 @@ export type LoginHistoryInterface = {
   success?: boolean;
   reason?: string;
   source: "password" | "google" | "passkey";
-  targetId: string | ObjectId;
+  targetId: string | Types.ObjectId;
 };

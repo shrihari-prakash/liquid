@@ -106,7 +106,7 @@ const POST_Access = async (req: Request, res: Response): Promise<void> => {
           },
         };
     }
-    let model = null;
+    let model: any = null;
     switch (req.body.targetType) {
       case "user":
         model = UserModel;

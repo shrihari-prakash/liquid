@@ -18,7 +18,7 @@ const GET_Code = async (req: Request, res: Response): Promise<void> => {
     if (hasErrors(req, res)) return;
     const { email } = req.query;
     const existingUser = (await UserModel.findOne({
-      email,
+      email: email as string,
     }).exec()) as unknown as UserInterface;
     if (!existingUser) {
       res.status(statusCodes.clientInputError).json(new ErrorResponse(errorMessages.clientInputError));

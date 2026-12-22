@@ -1,4 +1,4 @@
-import mongoose, { ObjectId, Schema } from "mongoose";
+import mongoose, { Types, Schema } from "mongoose";
 
 const passkeySchema = {
   userId: {
@@ -61,8 +61,8 @@ const PasskeyModel = mongoose.model("passkey", schemaInstance);
 export default PasskeyModel;
 
 export type PasskeyInterface = {
-  _id: ObjectId;
-  userId: ObjectId | string;
+  _id: Types.ObjectId;
+  userId: Types.ObjectId | string;
   credentialId: string;
   publicKey: string;
   counter: number;
