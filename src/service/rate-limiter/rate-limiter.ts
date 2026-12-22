@@ -1,7 +1,7 @@
 import { Logger } from "../../singleton/logger.js";
 const log = Logger.getLogger().child({ from: "rate-limiter" });
 
-import rateLimit from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import RedisStore from "rate-limit-redis";
 
 import { Configuration } from "../../singleton/configuration.js";
@@ -17,7 +17,7 @@ const windowSize = Configuration.get("system.rate-limit.window-size");
 const standardOpts: any = { windowMs: windowSize * 1000, standardHeaders: true, legacyHeaders: false, message };
 
 const keyGenerator = (req: Request) => {
-  return `${req.ip}-${req.method}-${req.path}`;
+  return `${ipKeyGenerator(req.ip ?? "")}-${req.method}-${req.path}`;
 };
 
 if (Configuration.get("system.rate-limit.count-by-route")) {
@@ -28,10 +28,10 @@ if (Configuration.get("system.rate-limit.count-by-route")) {
 }
 
 const rateLimiterSettings: { [key: string]: any } = {
-  LIGHT: { max: Configuration.get("system.rate-limit.light-api-max-limit"), ...standardOpts },
-  MEDIUM: { max: Configuration.get("system.rate-limit.medium-api-max-limit"), ...standardOpts },
-  HEAVY: { max: Configuration.get("system.rate-limit.heavy-api-max-limit"), ...standardOpts },
-  EXTREME: { max: Configuration.get("system.rate-limit.extreme-api-max-limit"), ...standardOpts },
+  LIGHT: { limit: Configuration.get("system.rate-limit.light-api-max-limit"), ...standardOpts },
+  MEDIUM: { limit: Configuration.get("system.rate-limit.medium-api-max-limit"), ...standardOpts },
+  HEAVY: { limit: Configuration.get("system.rate-limit.heavy-api-max-limit"), ...standardOpts },
+  EXTREME: { limit: Configuration.get("system.rate-limit.extreme-api-max-limit"), ...standardOpts },
 };
 
 if (Configuration.get("privilege.can-use-cache")) {
