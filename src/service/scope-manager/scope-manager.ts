@@ -35,7 +35,7 @@ export class ScopeManager {
     } else {
       log.debug("No scope extensions detected.");
     }
-    log.debug(this.getScopeTree(scopes));
+    log.info(`Loaded scopes (${scopes.length} total, parent -> child hierarchy):\n${this.formatScopeTree(scopes)}`);
     this.scopes = scopes.reduce((scopes, scope) => Object.assign(scopes, { [scope.name]: scope }), {});
     const milliseconds = +new Date() - startTime;
     log.info("Scopes initialized in %s ms", milliseconds);
@@ -45,6 +45,20 @@ export class ScopeManager {
     return Object.fromEntries(
       scopes.filter((scope) => scope.parent == root).map((s): any => [s.name, this.getScopeTree(scopes, s.name)]),
     );
+  }
+
+  formatScopeTree(scopes: Scope[], root: string | null | undefined = null, prefix = ""): string {
+    const children = scopes.filter((scope) => scope.parent == root);
+    return children
+      .map((scope, index) => {
+        const isLast = index === children.length - 1;
+        const connector = root === null || root === undefined ? "" : isLast ? "└── " : "├── ";
+        const nextPrefix =
+          root === null || root === undefined ? "" : `${prefix}${isLast ? "    " : "│   "}`;
+        const subtree = this.formatScopeTree(scopes, scope.name, nextPrefix);
+        return `${prefix}${connector}${scope.name}${subtree ? `\n${subtree}` : ""}`;
+      })
+      .join("\n");
   }
 
   getScopes() {
@@ -58,9 +72,9 @@ export class ScopeManager {
     const role = token?.user?.role;
     const isAllowedForClient = this.isScopeAllowed(scope.replace("<ENTITY>", "client"), allowedScopes);
     log.debug(
-      "Shared session scope check. Scopes allowed: %o, client scopes allowed: %o.",
-      allowedScopes,
-      clientAllowedScopes,
+      "Shared session scope check — user scopes: [%s], client scopes: [%s].",
+      allowedScopes.join(", ") || "none",
+      clientAllowedScopes.join(", ") || "none",
     );
     /* When checking permissions for a user, also check if the same permission is allowed for the client
     that the user is having a session with. Many times, it might be possible that the user has elevated permissions,
@@ -82,7 +96,11 @@ export class ScopeManager {
     const token = res.locals?.oauth?.token;
     const allowedScopes = token?.scope || [];
     const clientAllowedScopes = token?.client.scope || [];
-    log.debug("Scopes allowed: %o, client scopes allowed: %o", allowedScopes, clientAllowedScopes);
+    log.debug(
+      "Session scope check — user scopes: [%s], client scopes: [%s].",
+      allowedScopes.join(", ") || "none",
+      clientAllowedScopes.join(", ") || "none",
+    );
     if (this.isScopeAllowed(scope, allowedScopes) && this.isScopeAllowed(scope, clientAllowedScopes)) {
       return true;
     } else {

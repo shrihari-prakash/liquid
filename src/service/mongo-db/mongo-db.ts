@@ -18,7 +18,7 @@ export class MongoDB {
     if (this.useTransactions) {
       log.info("MongoDB transactions are enabled.");
     } else {
-      log.info(
+      log.warn(
         "MongoDB transactions are disabled, this means failure of APIs with multiple write operations will result in inconsistent data in the database. If you have MongoDB running with replica sets, it is highly recommended that you turn on the option mongo-db.use-transactions (MongoDB Use Transactions)."
       );
     }
@@ -90,7 +90,7 @@ export class MongoDB {
         }
       }
       this.sessions.clear();
-      
+
       // Disconnect from MongoDB
       if (this.connection) {
         log.debug("Closing MongoDB connection...");

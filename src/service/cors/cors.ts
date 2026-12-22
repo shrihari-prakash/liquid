@@ -28,17 +28,23 @@ export class CORS {
   public async scanOrigins() {
     this.allowedOrigins = new Set(this.systemOrigins);
     const clients = await ClientModel.find();
+    log.debug("CORS scan starting...")
     if (!clients) {
       log.warn("No clients found. Skipping origin scan.");
       return;
     }
     for (let i = 0; i < clients.length; i++) {
       const client = clients[i];
-      log.debug("Scanning client: %o", client);
+      const label = client.displayName ? `${client.displayName} (${client.id})` : client.id;
+      log.debug(
+        "Scanning client %s for CORS origins (%d redirect URI%s).",
+        label,
+        client.redirectUris.length,
+        client.redirectUris.length === 1 ? "" : "s",
+      );
       for (let uri of client.redirectUris) {
         try {
           const hostname = this.extractOrigin(uri);
-          log.debug("Adding allowed origin: %s", hostname);
           this.allowedOrigins.add(hostname);
         } catch (e) {
           log.error("Error parsing origin from URI: %s", uri);
@@ -46,7 +52,12 @@ export class CORS {
         }
       }
     }
-    log.info("Allowed origins: %o", Array.from(this.allowedOrigins));
+    const origins = Array.from(this.allowedOrigins);
+    log.info(
+      origins.length > 0
+        ? `Allowed CORS origins (${origins.length}):\n${origins.map((origin) => `  - ${origin}`).join("\n")}`
+        : "Allowed CORS origins: none",
+    );
   }
 
   public isAllowedOrigin(origin: string | undefined): boolean {

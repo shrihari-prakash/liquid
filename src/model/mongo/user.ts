@@ -848,9 +848,25 @@ for (const field in userSchema) {
   }
 }
 
-log.debug("User Projection: %o", UserProjection);
-log.debug("User Admin Projection: %o", UserAdminProjection);
-log.debug("User Client Projection: %o", UserClientProjection);
+const allFields = Array.from(
+  new Set([
+    ...Object.keys(UserProjection),
+    ...Object.keys(UserAdminProjection),
+    ...Object.keys(UserClientProjection),
+    ...Object.keys(userSchema),
+  ]),
+);
+const colWidth = Math.max("Field".length, ...allFields.map((f) => f.length)) + 2;
+const fmt = (included: boolean) => (included ? "yes" : "-").padEnd(7);
+const header = `${"Field".padEnd(colWidth)}${"User".padEnd(7)}${"Admin".padEnd(7)}Client`;
+const rows = allFields.map(
+  (field) =>
+    `${field.padEnd(colWidth)}${fmt(field in UserProjection)}${fmt(field in UserAdminProjection)}${field in UserClientProjection ? "yes" : "-"}`,
+);
+
+log.info(
+  `User fields returned when fetching a user (by caller):\n${header}\n${"-".repeat(header.length)}\n${rows.join("\n")}`,
+);
 
 const schemaInstance = new mongoose.Schema(userSchema, {
   timestamps: true,

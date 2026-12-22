@@ -1,35 +1,21 @@
 import "dotenv/config";
+import "./banner.js";
 
 import { Logger } from "./singleton/logger.js";
 const log = Logger.getLogger().child({ from: "main" });
 
 import * as path from "path";
-import { fileURLToPath } from "url";
 import * as fs from "fs";
+import { fileURLToPath } from "url";
 import cors from "cors";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 import express from "express";
 import { RedisStore } from "connect-redis";
 import session from "express-session";
 import bodyParser from "body-parser";
 import compression from "compression";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const version = fs.readFileSync(path.join(__dirname, "VERSION"), { encoding: "utf8" });
-const banner = `
-   __         __     ______     __  __     __     _____
-  /\\ \\       /\\ \\   /\\  __ \\   /\\ \\/\\ \\   /\\ \\   /\\  __-.
-  \\ \\ \\____  \\ \\ \\  \\ \\ \\/\\_\\  \\ \\ \\_\\ \\  \\ \\ \\  \\ \\ \\/\\ \\
-   \\ \\_____\\  \\ \\_\\  \\ \\___\\_\\  \\ \\_____\\  \\ \\_\\  \\ \\____-
-    \\/_____/   \\/_/   \\/___/_/   \\/_____/   \\/_/   \\/____/
-  
-  Version ${version}
-  Copyright (c) 2022 - ${new Date().getFullYear()} Shrihari Prakasam
-
-  View License: https://github.com/shrihari-prakash/liquid/blob/main/LICENSE
-  Sponsor: https://github.com/sponsors/shrihari-prakash
-`;
-log.info(banner);
 
 import { Configuration } from "./singleton/configuration.js";
 const environment = Configuration.get("environment");
