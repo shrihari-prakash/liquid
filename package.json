@@ -95,8 +95,7 @@
     "uuid": "^14.0.3"
   },
   "overrides": {
-    "tar": "^7.5.20",
+    "tar": "^8.1.12",
     "diff": "^8.0.2",
-    "serialize-javascript": "^7.0.4"
   }
 }
