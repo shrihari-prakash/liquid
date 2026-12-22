@@ -16,7 +16,7 @@ export class Logger {
 
     const prettyStream = PinoPretty({
       colorize: true,
-      translateTime: "yyyy-dd-mm HH:MM:ss",
+      translateTime: "yyyy-mm-dd HH:MM:ss",
     });
 
     var streams: any[] = [{ level: Configuration.get("system.log-level"), stream: prettyStream }];
