@@ -48,7 +48,7 @@ class GoogleStrategy {
       if (state?.type === GoogleLoginType.LOGIN) {
         return GoogleLoginType.LOGIN;
       }
-    } catch {}
+    } catch { }
     return GoogleLoginType.SIGNUP;
   }
 
@@ -142,8 +142,10 @@ class GoogleStrategy {
     const updatedUser = await UserModel.findOneAndUpdate(
       { _id: existingUser._id },
       { $set: updateFields },
-      { returnDocument: "after", includeDeleted: true },
-    ).lean();
+      { returnDocument: "after" },
+    )
+      .setOptions({ includeDeleted: true })
+      .lean();
 
     const userToReturn = updatedUser ?? { ...existingUser, ...updateFields };
     await this.publishEventSafely(new PushEvent(PushEventList.USER_LOGIN, { user: userToReturn }));
