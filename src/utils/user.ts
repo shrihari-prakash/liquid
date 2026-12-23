@@ -124,6 +124,9 @@ export interface UserHydrationOptions {
 }
 
 const _hydrateUserProfile = async (user: UserInterface, options: UserHydrationOptions) => {
+  if (!user) {
+    return user;
+  }
   if ((user.isDeleted || user.isBanned) && options.delegatedMode) {
     // Replace user properties with dummy data for deleted/banned users in delegated mode
     Object.keys(user).forEach(key => {

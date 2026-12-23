@@ -17,6 +17,10 @@ const GET_Me = async (_: Request, res: Response): Promise<void> => {
     }
     const userId = res.locals.oauth.token.user._id;
     let user = (await UserModel.findOne({ _id: userId }).lean().exec()) as unknown as UserInterface;
+    if (!user) {
+      res.status(statusCodes.notFound).json(new ErrorResponse(errorMessages.notFound));
+      return;
+    }
     const editableFields = Configuration.get("user.profile.editable-fields");
     await hydrateUserProfile(user, { selfRetrieve: true });
     res.status(statusCodes.success).json(new SuccessResponse({ user, editableFields }));
